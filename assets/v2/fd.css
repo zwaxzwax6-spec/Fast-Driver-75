@@ -445,3 +445,4 @@ footer{padding:44px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px so
 .svc .ptag{position:absolute;top:16px;left:50%;transform:translateX(-50%);height:32px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;font-size:13px;font-weight:600}
 @media(max-width:899px){.hero-shade{background:linear-gradient(180deg,rgba(12,12,17,.82) 0%,rgba(12,12,17,.45) 22%,rgba(12,12,17,0) 38%,rgba(12,12,17,.1) 48%,rgba(12,12,17,.85) 64%,var(--nuit) 100%)}}
 @media(max-width:759px){.svcs{grid-auto-columns:80%}}
+.svc .ptag{white-space:nowrap;font-size:12.5px}
