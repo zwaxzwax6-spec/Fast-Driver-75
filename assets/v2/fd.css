@@ -406,3 +406,9 @@ footer{padding:44px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px so
   .badge{height:32px;font-size:12.5px}
   .hero h1{font-size:34px;margin-top:10px}
 }
+
+@media(max-width:759px){
+  .sec{padding:76px 0}
+  .svc{min-height:400px}
+  .resa-card{padding:20px 18px}
+}
