@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="/assets/v2/favicon.png">
 <link rel="apple-touch-icon" href="/assets/v2/apple-touch-icon.png">
 <link rel="preload" href="/assets/v2/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/v2/hero-3.webp" as="image">
+<link rel="preload" as="image" href="/assets/v2/hero-sm.webp" imagesrcset="/assets/v2/hero-sm.webp 1000w, /assets/v2/hero.webp 1536w" imagesizes="100vw">
 <link rel="stylesheet" href="/assets/v2/fd.css">
 </head>
 <body>
@@ -38,7 +38,7 @@
 
 <header class="hero" id="top" data-fab-avoid>
   <div class="hero-media" aria-hidden="true">
-    <div class="hm p1" data-v="/assets/v2/hero-3.mp4"><img src="/assets/v2/hero-3.webp" alt="" width="640" height="854" fetchpriority="high"></div>
+    <div class="hm p1"><img src="/assets/v2/hero-sm.webp" srcset="/assets/v2/hero-sm.webp 1000w, /assets/v2/hero.webp 1536w" sizes="100vw" alt="" width="1536" height="2752" fetchpriority="high"></div>
   </div>
   <div class="hero-shade"></div>
   <div class="hero-glow"></div>
@@ -144,14 +144,7 @@
           <p class="q-note" id="q-note" hidden>Prix estimatif. Le tarif d&eacute;finitif vous est confirm&eacute; par Fast Driver.</p>
         </div>
 
-        <div class="row2 keep">
-          <div class="field" data-field="prenom"><label for="c-prenom">Pr&eacute;nom</label><input id="c-prenom" name="prenom" type="text" autocomplete="given-name" maxlength="60" required><p class="f-err"></p></div>
-          <div class="field" data-field="nom"><label for="c-nom">Nom</label><input id="c-nom" name="nom" type="text" autocomplete="family-name" maxlength="60" required><p class="f-err"></p></div>
-        </div>
-        <div class="row2">
-          <div class="field" data-field="tel"><label for="c-tel">T&eacute;l&eacute;phone</label><input id="c-tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" maxlength="25" required><p class="f-err"></p></div>
-          <div class="field" data-field="email"><label for="c-email">E-mail</label><input id="c-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="vous@exemple.fr" maxlength="120" required><p class="f-err"></p></div>
-        </div>
+        <div class="field" data-field="prenom"><label for="c-prenom">Votre pr&eacute;nom</label><input id="c-prenom" name="prenom" type="text" autocomplete="given-name" maxlength="60" required><p class="f-err"></p></div>
         <div class="field" data-field="commentaire"><label for="c-com">Commentaire <span class="opt">(optionnel)</span></label><textarea id="c-com" name="commentaire" rows="2" maxlength="1000"></textarea><p class="f-err"></p></div>
         <button class="btn cta resa-btn" type="submit" id="resa-go"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ico-wa"/></svg>R&eacute;server via WhatsApp</button>
         <p class="form-err" role="alert"></p>
@@ -234,7 +227,7 @@
     <div class="head rv">
       <h2 class="h2">Trois fa&ccedil;ons d'arriver &agrave; l'heure.</h2>
     </div>
-    <div class="svcs">
+    <div class="svcs" id="svcs">
       <article class="svc rv">
         <img src="/assets/v2/taxi-sm.webp" srcset="/assets/v2/taxi-sm.webp 720w, /assets/v2/taxi.webp 1000w" sizes="(max-width:760px) 100vw, 33vw" alt="Taxi moto de nuit &agrave; Paris" width="1000" height="1339" loading="lazy" decoding="async">
         <div class="in"><h3>Taxi moto</h3><p>De jour comme de nuit, partout en &Icirc;le-de-France. Vous &eacute;vitez les bouchons, vous arrivez &agrave; l'heure.</p><a class="btn glass go js-app" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="apl" aria-hidden="true" style="fill:currentColor"><use href="#ico-apple"/></svg>R&eacute;server dans l'appli</a></div>
@@ -248,6 +241,7 @@
         <div class="in"><h3>Plusieurs v&eacute;hicules</h3><p>&Eacute;v&eacute;nements, entreprises, groupes&nbsp;: nous revenons vers vous avec un devis personnalis&eacute;.</p><a class="btn glass go" href="#reserver" data-open-tab="flotte">Demander un devis <svg viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a></div>
       </article>
     </div>
+    <div class="dots" id="svcs-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
   </div>
 </section>
 
@@ -259,9 +253,9 @@
     </div>
   </div>
   <div class="fleet rv" id="fleet">
-    <figure class="bike"><img src="/assets/v2/forza-sm.webp" srcset="/assets/v2/forza-sm.webp 720w, /assets/v2/forza.webp 820w" sizes="(max-width:900px) 78vw, 33vw" alt="Honda Forza 750" width="820" height="1098" loading="lazy" decoding="async"><figcaption class="cap"><b>Honda Forza 750</b><span>L'agilit&eacute; en ville</span></figcaption></figure>
-    <figure class="bike"><img src="/assets/v2/rt-sm.webp" srcset="/assets/v2/rt-sm.webp 720w, /assets/v2/rt.webp 820w" sizes="(max-width:900px) 78vw, 33vw" alt="BMW R1250RT" width="820" height="1098" loading="lazy" decoding="async"><figcaption class="cap"><b>BMW R1250RT</b><span>Le confort grand tourisme</span></figcaption></figure>
-    <figure class="bike"><img src="/assets/v2/k1600-sm.webp" srcset="/assets/v2/k1600-sm.webp 720w, /assets/v2/k1600.webp 820w" sizes="(max-width:900px) 78vw, 33vw" alt="BMW K1600" width="820" height="1098" loading="lazy" decoding="async"><figcaption class="cap"><b>BMW K1600</b><span>Le luxe six cylindres</span></figcaption></figure>
+    <figure class="bike"><img src="/assets/v2/fl-forza-sm.webp" srcset="/assets/v2/fl-forza-sm.webp 720w, /assets/v2/fl-forza.webp 1792w" sizes="(max-width:900px) 78vw, 33vw" alt="Honda Forza 750" width="1792" height="2400" loading="lazy" decoding="async"><figcaption class="cap"><b>Honda Forza 750</b><span>L'agilit&eacute; en ville</span></figcaption></figure>
+    <figure class="bike"><img src="/assets/v2/fl-rt-sm.webp" srcset="/assets/v2/fl-rt-sm.webp 720w, /assets/v2/fl-rt.webp 1792w" sizes="(max-width:900px) 78vw, 33vw" alt="BMW R1250RT" width="1792" height="2400" loading="lazy" decoding="async"><figcaption class="cap"><b>BMW R1250RT</b><span>Le confort grand tourisme</span></figcaption></figure>
+    <figure class="bike"><img src="/assets/v2/fl-k1600-sm.webp" srcset="/assets/v2/fl-k1600-sm.webp 720w, /assets/v2/fl-k1600.webp 1792w" sizes="(max-width:900px) 78vw, 33vw" alt="BMW K1600" width="1792" height="2400" loading="lazy" decoding="async"><figcaption class="cap"><b>BMW K1600</b><span>Le luxe six cylindres</span></figcaption></figure>
   </div>
   <div class="dots" id="fleet-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
 </section>
@@ -373,20 +367,21 @@ addEventListener('scroll', onScroll, {passive:true}); onScroll();
     clearTimeout(t); if(seen) t = setTimeout(function(){ show((i + 1) % imgs.length); }, DUR);
   }
   feats.forEach(function(f){ f.addEventListener('click', function(){ show(+f.dataset.i); }); });
+  document.querySelector('.phone').addEventListener('click', function(){ show((i + 1) % imgs.length); });
   var stage = document.querySelector('.stage');
   new IntersectionObserver(function(es){
     es.forEach(function(e){ seen = e.isIntersecting; if(seen) show(i); else clearTimeout(t); });
   }, {threshold:.35}).observe(stage);
 })();
 
-/* Flotte : points du carrousel mobile */
-(function(){
-  var f = document.getElementById('fleet'), d = document.querySelectorAll('#fleet-dots i');
+/* Carrousels mobiles : points */
+[['fleet','fleet-dots'],['svcs','svcs-dots']].forEach(function(ids){
+  var f = document.getElementById(ids[0]), d = document.querySelectorAll('#' + ids[1] + ' i');
   f.addEventListener('scroll', function(){
     var w = f.firstElementChild.getBoundingClientRect().width + 14, n = Math.round(f.scrollLeft / w);
     d.forEach(function(x, k){ x.classList.toggle('on', k === n); });
   }, {passive:true});
-})();
+});
 
 /* FAQ */
 document.querySelectorAll('.faq-q').forEach(function(q){

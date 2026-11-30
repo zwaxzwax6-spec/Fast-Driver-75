@@ -83,8 +83,8 @@ button{font:inherit;color:inherit}
 .hm video,.hm img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);animation:drift 22s ease-in-out infinite alternate}
 .svc img[src*=bande]{object-position:62% 50%}
 @keyframes drift{to{transform:scale(1.14)}}
-.hm video,.hm img{filter:blur(.5px)}
-@media(min-width:900px){.hm video,.hm img{object-position:50% 42%;filter:blur(2px) brightness(.85) saturate(1.1)}}
+.hm video,.hm img{filter:none}
+@media(min-width:900px){.hm video,.hm img{object-position:50% 47%;filter:brightness(.78)}}
 .hero-shade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(12,12,17,.55) 0%,rgba(12,12,17,.05) 26%,rgba(12,12,17,.15) 48%,rgba(12,12,17,.86) 76%,var(--nuit) 100%)}
 .hero-glow{position:absolute;left:50%;bottom:-38vh;width:min(1100px,150vw);height:72vh;transform:translateX(-50%);pointer-events:none;
@@ -412,3 +412,23 @@ footer{padding:44px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px so
   .svc{min-height:400px}
   .resa-card{padding:20px 18px}
 }
+
+/* mobile : un seul atout à la fois sous le téléphone, services en carrousel */
+@media(max-width:979px){
+  .stage{gap:22px}
+  .feats{max-width:400px}
+  .feats.r{margin-top:0}
+  .feat:not(.on){display:none}
+  .feat.on{animation:featIn .5s var(--spring)}
+  .feats.l:not(:has(.feat.on)),.feats.r:not(:has(.feat.on)){display:none}
+  .phone{cursor:pointer}
+}
+@keyframes featIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:759px){
+  .svcs{display:grid;grid-auto-flow:column;grid-auto-columns:84%;grid-template-columns:none;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-left:calc(-1 * var(--pad));margin-right:calc(-1 * var(--pad));padding:0 var(--pad) 4px;scrollbar-width:none}
+  .svcs::-webkit-scrollbar{display:none}
+  .svc{scroll-snap-align:center;min-height:470px}
+  .svc.w{grid-column:auto}
+}
+@media(min-width:760px){#svcs-dots{display:none}}
+@media(max-width:979px){.feat.rv{opacity:1;transform:none;filter:none}}

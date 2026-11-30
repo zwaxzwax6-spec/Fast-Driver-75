@@ -30,7 +30,12 @@ module.exports = http.postHandler(async function (body, req) {
     .field('date', { max: 10, check: V.checkDate })
     .field('time', { max: 5, check: V.checkTime })
     .field('bagages', { required: false, max: 1, check: function (x) { return /^[0-3]$/.test(x) ? null : 'Entre 0 et 3 bagages.'; }, map: Number });
-  V.contact(v).field('commentaire', { multiline: true, required: false, max: 1000 });
+  // Réservation WhatsApp : le numéro arrive avec le message WhatsApp, seul le prénom est demandé.
+  v.field('prenom', { max: 60 })
+    .field('nom', { required: false, max: 60 })
+    .field('tel', { required: false, max: 25, check: V.checkPhone, map: V.fmtPhone })
+    .field('email', { required: false, max: 120, check: V.checkEmail, map: function (x) { return x.toLowerCase(); } })
+    .field('commentaire', { multiline: true, required: false, max: 1000 });
   if (!v.ok()) throw new http.HttpError(400, 'Certains champs sont à corriger.', { errors: v.errors });
   var d = v.data;
   var bagages = d.mode === 'course' ? (d.bagages || 0) : 0;
@@ -67,7 +72,7 @@ module.exports = http.postHandler(async function (body, req) {
   }
 
   var when = V.frDateLong(d.date) + ' à ' + V.frTime(d.time);
-  var name = d.prenom + ' ' + d.nom;
+  var name = (d.prenom + ' ' + d.nom).trim();
   var view = priceView(price);
   http.checkLimit(req, 'booking', http.FORM_LIMIT);
   var ref = await notifyWithRef(req, function (ref) {
@@ -82,11 +87,11 @@ module.exports = http.postHandler(async function (body, req) {
       ['Distance routière', routeInfo ? P.fmtKm(routeInfo.distanceKm) + ' km · environ ' + routeInfo.durationMin + ' min' : 'à confirmer']
     ];
     if (d.mode === 'course') rows.push(['Bagages', String(bagages)]);
-    rows.push(['Nom', name], ['Téléphone', d.tel], ['E-mail', d.email], ['Commentaire', d.commentaire]);
+    rows.push(['Nom', name], ['Téléphone', d.tel || 'via WhatsApp'], ['E-mail', d.email || '—'], ['Commentaire', d.commentaire]);
     return {
       staff: {
         subject: subject,
-        replyTo: d.email,
+        replyTo: d.email || undefined,
         kicker: LABEL[d.mode] + ' · ' + ref,
         title: (d.mode === 'course' ? 'Course' : 'Colis') + ' le ' + when,
         intro: 'Demande envoyée depuis le calculateur du site. Le client est redirigé vers WhatsApp pour l’envoyer avec le numéro ' + ref + '. Prix recalculé par le serveur.',
@@ -94,12 +99,12 @@ module.exports = http.postHandler(async function (body, req) {
         price: view,
         note: 'Prix estimatif. Le tarif définitif est à confirmer au client.',
         buttons: [
-          { label: 'Appeler', href: 'tel:' + V.telHref(d.tel) },
-          { label: 'Répondre', href: 'mailto:' + d.email + '?subject=' + encodeURIComponent('Re: ' + subject) },
+          d.tel ? { label: 'Appeler', href: 'tel:' + V.telHref(d.tel) } : null,
+          d.email ? { label: 'Répondre', href: 'mailto:' + d.email + '?subject=' + encodeURIComponent('Re: ' + subject) } : null,
           { label: 'Voir l’itinéraire', href: T.mapsUrl(from, to) }
-        ]
+        ].filter(Boolean)
       },
-      client: {
+      client: !d.email ? null : {
         // Gabarit fixe : aucun texte libre saisi (nom, commentaire) n'est renvoyé à l'adresse fournie.
         to: d.email,
         subject: 'Votre demande ' + (d.mode === 'course' ? 'de course' : 'de livraison') + ' du ' + V.frDate(d.date) + ' · Fast Driver 75',
