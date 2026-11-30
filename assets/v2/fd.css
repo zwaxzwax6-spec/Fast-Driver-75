@@ -470,3 +470,19 @@ footer{padding:44px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px so
 .light .dots i{background:rgba(0,0,0,.14)}.light .dots i.on{background:var(--uv)}
 .light .under{color:var(--sub)}
 .light .under a{color:#111114;border-color:rgba(0,0,0,.2)}
+
+/* devenir chauffeur */
+.nav-drv{height:42px;padding:0 16px;font-size:15px;gap:8px}
+.nav-drv svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav-drv .l{display:none}
+@media(min-width:980px){.nav-drv .l{display:inline}.nav-drv .s{display:none}}
+@media(max-width:979px){.nav-logo img{height:21px}.nav-r{gap:8px}.nav-drv,.nav-cta{height:38px;padding:0 13px;font-size:14px}.nav-drv svg{display:none}}
+.drv{margin:clamp(36px,5vw,56px) auto 0;display:grid;grid-template-columns:1fr;gap:12px;max-width:1080px}
+@media(min-width:760px){.drv{grid-template-columns:repeat(3,1fr)}}
+.drv-card{border-radius:24px;padding:24px 22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.drv-card b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.drv-card small{font-size:14.5px;color:var(--sub);line-height:1.45;max-width:280px}
+.drv-big{font-size:52px;line-height:1;font-weight:300;letter-spacing:-.04em;color:var(--uv);margin-bottom:6px}
+.drv-ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(123,44,255,.1);color:var(--uv);margin-bottom:6px}
+.drv-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#chauffeurs .app-cta{margin-top:32px}
