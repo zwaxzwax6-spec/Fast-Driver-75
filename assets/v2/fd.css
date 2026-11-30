@@ -486,3 +486,11 @@ footer{padding:44px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px so
 .drv-ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(123,44,255,.1);color:var(--uv);margin-bottom:6px}
 .drv-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #chauffeurs .app-cta{margin-top:32px}
+
+/* tarifs : le prix le plus avantageux en grand */
+.price .from{margin-top:16px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--uv)}
+.light .price.hi .from{color:rgba(255,255,255,.8)}
+.price .from+.big{margin-top:6px}
+.price .eg{margin-top:10px}
+.price .then{margin-top:18px;font-size:14px}
+.light .price:not(.hi) .then{background:#F2F2EF}
