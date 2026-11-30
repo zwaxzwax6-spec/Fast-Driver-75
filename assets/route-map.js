@@ -26,9 +26,8 @@
   /* ---------- Outils ---------- */
   function easeInOut(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  function grey(t) { // gris clair (#D0D0D0) → noir (#141414)
-    var v = Math.round(lerp(208, 20, t));
-    return 'rgb(' + v + ',' + v + ',' + v + ')';
+  function grey(t) { // ultraviolet clair (#A47BFF) → ultraviolet (#7B2CFF), comme le tracé de l'appli
+    return 'rgb(' + Math.round(lerp(164, 123, t)) + ',' + Math.round(lerp(123, 44, t)) + ',255)';
   }
   function setState(s) { phase = s; if (root) root.setAttribute('data-anim', s); }
   function setRun(s) { if (s !== runState && root) { runState = s; root.setAttribute('data-run', s); } } // écrit seulement au changement
