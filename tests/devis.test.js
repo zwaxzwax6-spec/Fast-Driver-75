@@ -200,3 +200,26 @@ test('/api/grille : le bagage et la nuit, mis en cache une minute par le CDN', a
   assert.deepEqual(a.json, { ok: true, bagageCentimes: 500, nuitCentimes: 1000 });
   assert.match(a.headers['cache-control'], /s-maxage=60/);
 });
+
+test('le devis de l’appli annonce une autre version de la grille : les suppléments relus aussitôt (jamais deux versions mêlées)', async (t) => {
+  global.fetch = fetchAppli;
+  grille.oublier(); lecturesGrille = [];
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T18:00:00Z') });
+  const lignes = [{ key: 'base', label: 'Forfait', amount: 30 }, { key: 'km', label: 'km', amount: 12.6 }];
+  reponse = devisAppli(16.3, 4260, null, lignes);
+  reponse.corps.grilleVersion = 3;
+  const corps = { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 1 };
+  assert.equal((await call(quote, corps)).json.price.total, 47.6);
+  assert.equal(lecturesGrille.length, 1);
+  assert.equal((await call(quote, corps)).json.price.total, 47.6);
+  assert.equal(lecturesGrille.length, 1);   // même version : la grille gardée
+  // le gérant passe le bagage à 9 € (version 4) : dans la minute, le devis suivant prend déjà 9 €
+  const sauve = grilleProd;
+  grilleProd = { status: 200, corps: [{ version: 4, grille: { ...sauve.corps[0].grille, bagageCentimes: 900 } }] };
+  reponse.corps.grilleVersion = 4;
+  try {
+    const r = await call(quote, corps);
+    assert.equal(r.json.price.total, 51.6);
+    assert.deepEqual(r.json.supplements, { bagageCentimes: 900, nuitCentimes: 1000 });
+  } finally { grilleProd = sauve; grille.oublier(); }
+});

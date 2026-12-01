@@ -18,6 +18,6 @@ module.exports = async function (req, res) {
   }
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=60');
   res.end(JSON.stringify({ ok: true, bagageCentimes: sup.bagageCentimes, nuitCentimes: sup.nuitCentimes }));
 };

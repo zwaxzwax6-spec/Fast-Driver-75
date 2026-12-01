@@ -65,6 +65,10 @@ module.exports = http.postHandler(async function (body, req) {
     verified = true;
     // Sans grille, la distance reste connue et le prix est « à confirmer ».
     var rs = await Promise.allSettled([devis.itineraire(d.mode, d.from, d.to), grille.supplements()]);
+    if (rs[0].status === 'fulfilled') {   // les suppléments de la même version que le trajet
+      var v = rs[0].value.grilleVersion;
+      if (rs[1].status === 'rejected' || v != null) rs[1] = await grille.supplements(v).then(function (x) { return { status: 'fulfilled', value: x }; }, function (e) { return { status: 'rejected', reason: e }; });
+    }
     rs.forEach(function (x) {
       if (x.status !== 'rejected') return;
       if (!(x.reason instanceof devis.DevisError) && !(x.reason instanceof grille.GrilleError)) throw x.reason;

@@ -148,7 +148,7 @@ const MAP_PROBE = () => {
       const all = htmls.join('\n').replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+/g, 'data:');
       const text = decode(all);
       const absent = ['1,70', '23h', 'jour & nuit', 'temps réel', '3 € / km', '3 €/km personnes', '30 € minimum'];
-      const present = ['1,80', '2,70', '8h00 – 00h00', "24h à l'avance", '2 € par km au-delà des 10 km'];
+      const present = ['1,80', '2,70', '8h00 – 00h00', "24h à l'avance", 'Au-delà de 10 km : +2 € / km'];
       const hitsAbsent = absent.filter(k => all.toLowerCase().includes(k) || text.toLowerCase().includes(k) || all.includes(k.replace('&', '&amp;')) || all.includes(k.replace('é', '&eacute;')));
       const missing = present.filter(k => !(all.includes(k) || text.includes(k)));
       const counts = present.map(k => `${k}×${(all.split(k).length - 1)}`).join(', ');
@@ -179,9 +179,9 @@ const MAP_PROBE = () => {
       const P = require(path.join(SITE, 'assets/pricing.js'));
       const SUP = require(path.join(SITE, 'lib/fixtures/grille.json'));   // bagage et nuit de la grille en production (01/12/2026)
       const cases = [
-        ['6 km pers', { mode: 'course', km: 6 }, 18], ['10 km colis', { mode: 'colis', km: 10 }, 18],
-        ['15 km pers', { mode: 'course', km: 15 }, 30], ['15 km colis', { mode: 'colis', km: 15 }, 27],
-        ['15 km pers 01h00 + 1 bagage', { mode: 'course', km: 15, bagages: 1, night: P.checkPickup(parisDate(3), '01:00').night, supplements: SUP }, 45],
+        ['6 km pers', { mode: 'course', km: 6 }, 30], ['10 km pers', { mode: 'course', km: 10 }, 30], ['10,05 km pers', { mode: 'course', km: 10.05 }, 30.2], ['10 km colis', { mode: 'colis', km: 10 }, 18],
+        ['15 km pers', { mode: 'course', km: 15 }, 40], ['15 km colis', { mode: 'colis', km: 15 }, 27],
+        ['15 km pers 01h00 + 1 bagage', { mode: 'course', km: 15, bagages: 1, night: P.checkPickup(parisDate(3), '01:00').night, supplements: SUP }, 55],
         ['12,3 km colis', { mode: 'colis', km: 12.3 }, 22.14]
       ];
       const vals = cases.map(([l, o, e]) => ({ l, got: P.computePrice(o).total, e }));

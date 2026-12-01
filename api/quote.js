@@ -20,9 +20,13 @@ module.exports = http.postHandler(async function (body) {
 
   // La distance et le prix du trajet de l'appli (même fonction serveur, mêmes adresses), le bagage et la nuit de sa grille
   // en production : jamais un autre calcul.
+  // L'erreur du trajet (adresse hors zone…) passe avant celle de la grille ; les suppléments relus si la version diffère.
+  var rs = await Promise.allSettled([devis.itineraire(mode, from, to), grille.supplements()]);
   var r, sup;
   try {
-    [r, sup] = await Promise.all([devis.itineraire(mode, from, to), grille.supplements()]);
+    if (rs[0].status === 'rejected') throw rs[0].reason;
+    r = rs[0].value;
+    sup = await (rs[1].status === 'rejected' || r.grilleVersion != null ? grille.supplements(r.grilleVersion) : rs[1].value);
   } catch (e) {
     if (e instanceof devis.DevisError || e instanceof grille.GrilleError) throw new http.HttpError(e.status, e.message, { code: e.code });
     throw e;

@@ -683,3 +683,18 @@ test('Resend : 8 numéros déjà pris d’affilée → numéros de secours au ha
     assert.equal(sent[sent.length - 1].body.headers['X-Entity-Ref-ID'], r.json.ref);
   });
 });
+
+test('réservation, grille en production injoignable : la distance reste connue, le prix « à confirmer », jamais un autre prix', async () => {
+  const grille = require(path.join(ROOT, 'lib/grille.js'));
+  const lire = grille.supplements;
+  grille.supplements = async () => { throw new grille.GrilleError('Calcul du prix indisponible pour le moment.', 'unavailable'); };
+  clearMails();
+  try {
+    const r = await call(booking, base());
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.price, null);
+    const html = mails()[0].html;
+    assert.match(html, /5,8 km · environ/);
+    assert.match(mails()[0].subject, /prix à confirmer/);
+  } finally { grille.supplements = lire; }
+});
