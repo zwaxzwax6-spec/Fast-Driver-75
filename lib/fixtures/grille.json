@@ -1,1 +1,1 @@
-{ "bagageCentimes": 500, "nuitCentimes": 1000 }
+{ "kmCentimes": { "colis": 180, "course": 200 }, "nuitCentimes": 1000, "bagageCentimes": 500, "seuilDixiemesKm": 100, "kmCourtColisCentimes": 270, "forfaitCourseCentimes": 3000 }

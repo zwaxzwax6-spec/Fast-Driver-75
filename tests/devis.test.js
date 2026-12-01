@@ -192,12 +192,12 @@ test('grille illisible ou injoignable : quote 503, jamais un autre prix ; /api/g
   } finally { grilleProd = sauve; grille.oublier(); }
 });
 
-test('/api/grille : le bagage et la nuit, mis en cache une minute par le CDN', async () => {
+test('/api/grille : tous les montants de la grille, mis en cache une minute par le CDN', async () => {
   global.fetch = fetchAppli;
   grille.oublier();
   const a = await get(apiGrille);
   assert.equal(a.status, 200);
-  assert.deepEqual(a.json, { ok: true, bagageCentimes: 500, nuitCentimes: 1000 });
+  assert.deepEqual(a.json, { ok: true, bagageCentimes: 500, nuitCentimes: 1000, forfaitCourseCentimes: 3000, kmCourseCentimes: 200, kmCourtColisCentimes: 270, kmColisCentimes: 180, seuilDixiemesKm: 100 });
   assert.match(a.headers['cache-control'], /s-maxage=60/);
 });
 

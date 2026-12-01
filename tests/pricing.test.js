@@ -123,3 +123,24 @@ test('fmtSupplement : comme les textes de la page', () => {
   assert.deepEqual(P.supplementsDe({ bagageCentimes: 500, nuitCentimes: 1000, autre: 1 }), SUP);
   assert.equal(P.supplementsDe(null), null);
 });
+
+const GRILLE_V3 = { kmCentimes: { colis: 180, course: 200 }, nuitCentimes: 1000, bagageCentimes: 500, seuilDixiemesKm: 100, kmCourtColisCentimes: 270, forfaitCourseCentimes: 3000 };
+
+test('les montants des textes de la page : ceux de la grille en production (exemples de 15 km compris)', () => {
+  const m = P.montantsDe(GRILLE_V3);
+  assert.deepEqual(m, { bagageCentimes: 500, nuitCentimes: 1000, forfaitCourseCentimes: 3000, kmCourseCentimes: 200, kmCourtColisCentimes: 270, kmColisCentimes: 180, seuilDixiemesKm: 100 });
+  const t = P.textesGrille(m);
+  assert.deepEqual(Object.fromEntries(Object.entries(t).map(([k, c]) => [k, P.fmtSupplement(c)])), {
+    bagage: '5 €', nuit: '10 €', forfait: '30 €', 'km-course': '2 €', 'km-court-colis': '2,70 €', 'km-colis': '1,80 €',
+    'ex-course': '40 €', 'ex-colis': '27 €'
+  });
+  // une grille changée par le gérant (forfait 32 €, 2,20 €/km au-delà) : tous les montants suivent
+  const t2 = P.textesGrille(P.montantsDe({ ...GRILLE_V3, forfaitCourseCentimes: 3200, kmCentimes: { colis: 180, course: 220 } }));
+  assert.equal(P.fmtSupplement(t2.forfait), '32 €');
+  assert.equal(P.fmtSupplement(t2['km-course']), '2,20 €');
+  assert.equal(P.fmtSupplement(t2['ex-course']), '43 €');   // 32 € + 5 km × 2,20 €
+  // une grille incomplète ou d'une autre forme : aucun montant
+  for (const g of [null, { bagageCentimes: 500, nuitCentimes: 1000 }, { ...GRILLE_V3, kmCentimes: { course: 200 } }, { ...GRILLE_V3, forfaitCourseCentimes: '30' }, { ...GRILLE_V3, seuilDixiemesKm: 0 }]) {
+    assert.equal(P.montantsDe(g), null, JSON.stringify(g));
+  }
+});

@@ -205,16 +205,16 @@
       <div class="price hi rv">
         <span class="pt"><svg viewBox="0 0 24 24"><circle cx="5" cy="16" r="3"/><circle cx="19" cy="16" r="3"/><path d="M7.5 14h5l4-4H6m1.5 4 4-4M13 6h2l1.5 3 2 4"/></svg>Taxi moto</span>
         <p class="from">Jusqu'&agrave; 10&nbsp;km</p>
-        <div class="big num">30&nbsp;&euro;<small>forfait</small></div>
-        <p class="eg">Prix fixe &middot; ex. 15&nbsp;km = 40&nbsp;&euro;</p>
-        <div class="then">Au-del&agrave; de 10&nbsp;km&nbsp;: <b>+2&nbsp;&euro; / km</b></div>
+        <div class="big num"><span data-grille="forfait">30&nbsp;&euro;</span><small>forfait</small></div>
+        <p class="eg">Prix fixe &middot; ex. 15&nbsp;km = <span data-grille="ex-course">40&nbsp;&euro;</span></p>
+        <div class="then">Au-del&agrave; de 10&nbsp;km&nbsp;: <b>+<span data-grille="km-course">2&nbsp;&euro;</span> / km</b></div>
       </div>
       <div class="price lg rv d1">
         <span class="pt"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3"/><path d="M12 12l8-4.5M12 12v9M12 12 4 7.5M16 5.25l-8 4.5"/></svg>Livraison de colis</span>
         <p class="from">D&egrave;s 10&nbsp;km</p>
-        <div class="big num">1,80&nbsp;&euro;<small>/ km</small></div>
-        <p class="eg">Sur toute la distance &middot; ex. 15&nbsp;km = 27&nbsp;&euro;</p>
-        <div class="then">Moins de 10&nbsp;km&nbsp;: <b>2,70&nbsp;&euro; / km</b></div>
+        <div class="big num"><span data-grille="km-colis">1,80&nbsp;&euro;</span><small>/ km</small></div>
+        <p class="eg">Sur toute la distance &middot; ex. 15&nbsp;km = <span data-grille="ex-colis">27&nbsp;&euro;</span></p>
+        <div class="then">Moins de 10&nbsp;km&nbsp;: <b><span data-grille="km-court-colis">2,70&nbsp;&euro;</span> / km</b></div>
       </div>
     </div>
     <div class="extras rv">
@@ -235,12 +235,12 @@
     <div class="svcs" id="svcs" data-fab-avoid>
       <article class="svc rv">
         <img src="/assets/v2/taxi-sm.webp" srcset="/assets/v2/taxi-sm.webp 720w, /assets/v2/taxi.webp 1000w" sizes="(max-width:760px) 100vw, 33vw" alt="Taxi moto de nuit &agrave; Paris" width="1000" height="1339" loading="lazy" decoding="async">
-        <span class="ptag glass">30&nbsp;&euro; jusqu'&agrave; 10&nbsp;km</span>
+        <span class="ptag glass"><span><span data-grille="forfait">30&nbsp;&euro;</span> jusqu'&agrave; 10&nbsp;km</span></span>
         <div class="in"><h3>Taxi moto</h3><p>De jour comme de nuit, partout en &Icirc;le-de-France. Vous &eacute;vitez les bouchons, vous arrivez &agrave; l'heure.</p><a class="btn glass go js-app" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="apl" aria-hidden="true" style="fill:currentColor"><use href="#ico-apple"/></svg>R&eacute;server dans l'appli</a></div>
       </article>
       <article class="svc rv d1">
         <img src="/assets/v2/colis-sm.webp" srcset="/assets/v2/colis-sm.webp 720w, /assets/v2/colis.webp 1000w" sizes="(max-width:760px) 100vw, 33vw" alt="Livraison de colis express" width="1000" height="1339" loading="lazy" decoding="async">
-        <span class="ptag glass">D&egrave;s 1,80&nbsp;&euro;/km</span>
+        <span class="ptag glass"><span>D&egrave;s <span data-grille="km-colis">1,80&nbsp;&euro;</span>/km</span></span>
         <div class="in"><h3>Colis express</h3><p>Documents et colis livr&eacute;s en express dans Paris et en &Icirc;le-de-France.</p><a class="btn glass go js-app" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="apl" aria-hidden="true" style="fill:currentColor"><use href="#ico-apple"/></svg>Envoyer dans l'appli</a></div>
       </article>
       <article class="svc w rv d2">
@@ -280,7 +280,7 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Combien &ccedil;a co&ucirc;te&nbsp;?<span class="pl"></span></button>
-        <div class="faq-a"><p>Transport de personnes&nbsp;: 30&nbsp;&euro; jusqu'&agrave; 10&nbsp;km&nbsp;; au-del&agrave;, 30&nbsp;&euro; + 2&nbsp;&euro; par kilom&egrave;tre au-del&agrave; des 10&nbsp;km. Livraison de colis&nbsp;: 2,70&nbsp;&euro; par kilom&egrave;tre sous 10&nbsp;km, 1,80&nbsp;&euro; par kilom&egrave;tre &agrave; partir de 10&nbsp;km, sur toute la distance. Nuit (00h &ndash; 8h)&nbsp;: +<span data-grille="nuit">10&nbsp;&euro;</span>, sur r&eacute;servation 24h &agrave; l'avance. +<span data-grille="bagage">5&nbsp;&euro;</span> par bagage. Le prix s'affiche avant de r&eacute;server.</p></div>
+        <div class="faq-a"><p>Transport de personnes&nbsp;: <span data-grille="forfait">30&nbsp;&euro;</span> jusqu'&agrave; 10&nbsp;km&nbsp;; au-del&agrave;, <span data-grille="forfait">30&nbsp;&euro;</span> + <span data-grille="km-course">2&nbsp;&euro;</span> par kilom&egrave;tre au-del&agrave; des 10&nbsp;km. Livraison de colis&nbsp;: <span data-grille="km-court-colis">2,70&nbsp;&euro;</span> par kilom&egrave;tre sous 10&nbsp;km, <span data-grille="km-colis">1,80&nbsp;&euro;</span> par kilom&egrave;tre &agrave; partir de 10&nbsp;km, sur toute la distance. Nuit (00h &ndash; 8h)&nbsp;: +<span data-grille="nuit">10&nbsp;&euro;</span>, sur r&eacute;servation 24h &agrave; l'avance. +<span data-grille="bagage">5&nbsp;&euro;</span> par bagage. Le prix s'affiche avant de r&eacute;server.</p></div>
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Vous roulez la nuit&nbsp;?<span class="pl"></span></button>

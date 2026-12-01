@@ -33,6 +33,29 @@
     return g && ok(g.bagageCentimes) && ok(g.nuitCentimes) ? { bagageCentimes: g.bagageCentimes, nuitCentimes: g.nuitCentimes } : null;
   }
 
+  /* Tous les montants de la grille en production (forme du 01/12/2026), pour les textes de la page, ou null si invalides. */
+  function montantsDe(g) {
+    var sup = supplementsDe(g), km = g && g.kmCentimes;
+    var ok = function (n) { return typeof n === 'number' && n % 1 === 0 && n > 0 && n <= 100000; };
+    if (!sup || !km || !ok(g.forfaitCourseCentimes) || !ok(km.course) || !ok(g.kmCourtColisCentimes) || !ok(km.colis) || !ok(g.seuilDixiemesKm)) return null;
+    return {
+      bagageCentimes: sup.bagageCentimes, nuitCentimes: sup.nuitCentimes,
+      forfaitCourseCentimes: g.forfaitCourseCentimes, kmCourseCentimes: km.course,
+      kmCourtColisCentimes: g.kmCourtColisCentimes, kmColisCentimes: km.colis, seuilDixiemesKm: g.seuilDixiemesKm
+    };
+  }
+
+  /* Les montants des textes de la page ([data-grille]), en centimes, dont les exemples de 15 km. */
+  function textesGrille(m) {
+    var t = 150, s = m.seuilDixiemesKm;
+    return {
+      bagage: m.bagageCentimes, nuit: m.nuitCentimes, forfait: m.forfaitCourseCentimes,
+      'km-course': m.kmCourseCentimes, 'km-court-colis': m.kmCourtColisCentimes, 'km-colis': m.kmColisCentimes,
+      'ex-course': Math.round(m.forfaitCourseCentimes + Math.max(0, t - s) * m.kmCourseCentimes / 10),
+      'ex-colis': Math.round(t * (t < s ? m.kmCourtColisCentimes : m.kmColisCentimes) / 10)
+    };
+  }
+
   /* « 5 € », « 7,50 € » (espace insécable), comme les textes de la page. */
   function fmtSupplement(cents) {
     return (cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : String(cents / 100)) + '\u00a0€';
@@ -154,6 +177,8 @@
     TZ: TZ,
     MAX_BAGAGES: MAX_BAGAGES,
     supplementsDe: supplementsDe,
+    montantsDe: montantsDe,
+    textesGrille: textesGrille,
     fmtSupplement: fmtSupplement,
     computePrice: computePrice,
     priceWithTrajet: priceWithTrajet,
