@@ -139,6 +139,13 @@ test('les montants des textes de la page : ceux de la grille en production (exem
   assert.equal(P.fmtSupplement(t2.forfait), '32 €');
   assert.equal(P.fmtSupplement(t2['km-course']), '2,20 €');
   assert.equal(P.fmtSupplement(t2['ex-course']), '43 €');   // 32 € + 5 km × 2,20 €
+  // les colis aussi (3 € sous le seuil, 2 € au-delà), et le seuil lu dans la grille : 15 km sous un seuil de 20 km
+  const t3 = P.textesGrille(P.montantsDe({ ...GRILLE_V3, kmCourtColisCentimes: 300, kmCentimes: { colis: 200, course: 200 } }));
+  assert.deepEqual([t3['km-court-colis'], t3['km-colis'], t3['ex-colis']], [300, 200, 3000]);
+  const t4 = P.textesGrille(P.montantsDe({ ...GRILLE_V3, seuilDixiemesKm: 200 }));
+  assert.deepEqual([t4['ex-course'], t4['ex-colis']], [3000, 4050]);   // forfait seul ; 15 km × 2,70 €
+  const t5 = P.textesGrille(P.montantsDe({ ...GRILLE_V3, seuilDixiemesKm: 150 }));
+  assert.deepEqual([t5['ex-course'], t5['ex-colis']], [3000, 2700]);   // 15 km au seuil : forfait seul ; colis au prix d'à partir du seuil
   // une grille incomplète ou d'une autre forme : aucun montant
   for (const g of [null, { bagageCentimes: 500, nuitCentimes: 1000 }, { ...GRILLE_V3, kmCentimes: { course: 200 } }, { ...GRILLE_V3, forfaitCourseCentimes: '30' }, { ...GRILLE_V3, seuilDixiemesKm: 0 }]) {
     assert.equal(P.montantsDe(g), null, JSON.stringify(g));

@@ -223,3 +223,18 @@ test('le devis de l’appli annonce une autre version de la grille : les supplé
     assert.deepEqual(r.json.supplements, { bagageCentimes: 900, nuitCentimes: 1000 });
   } finally { grilleProd = sauve; grille.oublier(); }
 });
+
+test('une grille que l’appli accepte mais dont les textes de la page ne sauraient rien faire : le calcul passe, /api/grille 503 (textes de départ)', async () => {
+  global.fetch = fetchAppli;
+  const sauve = grilleProd;
+  try {
+    // une forme d'avant (retour en arrière par une nouvelle version), puis un seuil à 0
+    for (const g of [{ kmCourtCentimes: { course: 300, colis: 270 }, kmCentimes: { course: 200, colis: 180 }, seuilDixiemesKm: 100, bagageCentimes: 500, nuitCentimes: 1000 },
+                     { ...sauve.corps[0].grille, seuilDixiemesKm: 0 }]) {
+      grilleProd = { status: 200, corps: [{ version: 5, grille: g }] }; grille.oublier();
+      assert.deepEqual(await grille.supplements(), { bagageCentimes: 500, nuitCentimes: 1000 }, JSON.stringify(g));
+      const a = await get(apiGrille);
+      assert.equal(a.status, 503);
+    }
+  } finally { grilleProd = sauve; grille.oublier(); }
+});
