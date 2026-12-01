@@ -273,8 +273,8 @@ function proxy(port, target, withToken) {
       const all = htmls.join('\n').replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+/g, 'data:');
       const decode = s => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&ndash;/g, '–').replace(/&eacute;/g, 'é').replace(/&agrave;/g, 'à').replace(/&euro;/g, '€').replace(/ /g, ' ').replace(/\s+/g, ' ');
       const text = decode(all);
-      const absent = ['1,70', '23h', 'jour & nuit', 'temps réel'];
-      const present = ['1,80', '2,70', '8h00 – 00h00', "24h à l'avance"];
+      const absent = ['1,70', '23h', 'jour & nuit', 'temps réel', '3 € / km', '3 €/km personnes'];
+      const present = ['1,80', '2,70', '8h00 – 00h00', "24h à l'avance", '2 € par km au-delà des 10 km'];
       const hits = absent.filter(k => all.toLowerCase().includes(k) || text.toLowerCase().includes(k) || all.includes(k.replace('&', '&amp;')) || all.includes(k.replace('é', '&eacute;')));
       const missing = present.filter(k => !(all.includes(k) || text.includes(k)));
       record('C10', !hits.length && !missing.length, `preview — absents: ${hits.length ? 'TROUVÉ ' + hits.join(', ') : '0/4 trouvé'} · présents: ${present.map(k => `${k}×${all.split(k).length - 1}`).join(', ')}`);

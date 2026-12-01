@@ -23,13 +23,13 @@ global.fetch = async (url, init) => {
   appels.push({ url, init, corps: JSON.parse(init.body) });
   return { ok: reponse.status === 200, status: reponse.status, json: async () => reponse.corps };
 };
-const devisAppli = (km, cents, label) => ({
+const devisAppli = (km, cents, label, lignes = [{ key: 'km', label, amount: cents / 100 }]) => ({
   status: 200,
   corps: {
     mode: 'course', distanceKm: km, durationMin: 24, geometry: { type: 'LineString', coordinates: [[2.37, 48.84], [2.36, 48.73]] },
     depart: { libelle: GDL, lon: 2.37, lat: 48.84 }, arrivee: { libelle: ORLY4, lon: 2.36, lat: 48.73 },
     nuit: false, bagage: 'aucun', totalCentimes: cents, trajetCentimes: cents, motos: 1,
-    lignes: [{ key: 'km', label, amount: cents / 100 }], grilleVersion: 2,
+    lignes, grilleVersion: 2,
   },
 });
 
@@ -72,6 +72,23 @@ test('quote : la distance et le prix du trajet de l’appli (Gare de Lyon → Or
   const b = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 2 });
   assert.equal(b.json.price.total, 45.4);
   assert.deepEqual(b.json.price.lines.map(l => l.key), ['km', 'bagage', 'bagage']);
+});
+
+test('quote : grille du 01/12/2026, le forfait et les km au-delà de l’appli comptés une fois (Gare de Lyon → Orly 4 = 16,3 km = 42,60 €)', async () => {
+  const lignes = [{ key: 'base', label: 'Forfait jusqu’à 10\u00a0km', amount: 30 }, { key: 'km', label: '6,3 km au-delà de 10\u00a0km × 2,00\u00a0€', amount: 12.6 }];
+  reponse = devisAppli(16.3, 4260, null, lignes);
+  const r = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 0 });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  assert.equal(r.json.price.total, 42.6);
+  assert.deepEqual(r.json.price.lines, lignes);
+  const b = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 1 });
+  assert.equal(b.json.price.total, 47.6);
+  assert.deepEqual(b.json.price.lines.map(l => l.key), ['base', 'km', 'bagage']);
+  // sous 10 km, le forfait seul
+  reponse = devisAppli(2.9, 3000, null, [{ key: 'base', label: 'Forfait jusqu’à 10\u00a0km', amount: 30 }]);
+  const c = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 0 });
+  assert.equal(c.json.price.total, 30);
+  assert.deepEqual(c.json.price.lines.map(l => l.key), ['base']);
 });
 
 test('quote : sans adresse choisie dans la liste, refusé sans appeler l’appli', async () => {

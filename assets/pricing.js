@@ -8,10 +8,12 @@
   'use strict';
 
   var TZ = 'Europe/Paris';
-  // Grille du 21/11/2026 : le prix du km s'applique à toute la distance (plus de forfait).
+  // Grille du 01/12/2026 : course au forfait jusqu'à 10 km inclus, puis le prix du km au-delà des 10 km ;
+  // colis au prix du km sur toute la distance (2,70 € sous 10 km, 1,80 € à partir de 10 km).
   var SEUIL_TENTHS = 100;         // 10,0 km
-  var RATE_COURT_CENTS = { course: 300, colis: 270 }; // €/km sous 10 km
-  var RATE_CENTS = { course: 200, colis: 180 };       // €/km à partir de 10 km
+  var FORFAIT_COURSE_CENTS = 3000;                    // course jusqu'à 10 km inclus
+  var RATE_COURT_COLIS_CENTS = 270;                   // colis : €/km sous 10 km
+  var RATE_CENTS = { course: 200, colis: 180 };       // course : €/km au-delà de 10 km ; colis : €/km à partir de 10 km
   var BAGAGE_EUR = 5;             // +5 € par bagage, dès le 1er bagage (décision client) : seule valeur à modifier
   var BAGAGE_CENTS = BAGAGE_EUR * 100;
   var NIGHT_CENTS = 1000;
@@ -35,8 +37,14 @@
     if (!(bagages >= 0 && bagages <= MAX_BAGAGES && bagages % 1 === 0)) throw new Error('bagages invalides');
 
     var t = toTenths(km);
-    var rate = t < SEUIL_TENTHS ? RATE_COURT_CENTS[mode] : RATE_CENTS[mode];   // sur toute la distance
-    var lines = [{ key: 'km', label: fmtKm(t / 10) + ' km × ' + fmtEur(rate / 100), cents: t * rate / 10 }];
+    var lines;
+    if (mode === 'course') {
+      lines = [{ key: 'base', label: 'Forfait jusqu’à 10 km', cents: FORFAIT_COURSE_CENTS }];
+      if (t > SEUIL_TENTHS) lines.push({ key: 'km', label: fmtKm((t - SEUIL_TENTHS) / 10) + ' km au-delà de 10 km × ' + fmtEur(RATE_CENTS.course / 100), cents: (t - SEUIL_TENTHS) * RATE_CENTS.course / 10 });
+    } else {
+      var rate = t < SEUIL_TENTHS ? RATE_COURT_COLIS_CENTS : RATE_CENTS.colis;   // sur toute la distance
+      lines = [{ key: 'km', label: fmtKm(t / 10) + ' km × ' + fmtEur(rate / 100), cents: t * rate / 10 }];
+    }
     for (var i = 0; i < bagages; i++) {
       lines.push({ key: 'bagage', label: 'Bagage ' + (i + 1), cents: BAGAGE_CENTS });
     }
@@ -56,7 +64,7 @@
   function priceWithTrajet(opts, trajet) {
     var p = computePrice(opts);
     if (!trajet) return p;
-    var sup = p.lines.filter(function (l) { return l.key !== 'km'; });
+    var sup = p.lines.filter(function (l) { return l.key === 'bagage' || l.key === 'nuit'; });   // le trajet (forfait, km) vient du serveur
     var cents = sup.reduce(function (s, l) { return s + Math.round(l.amount * 100); }, trajet.cents);
     p.lines = trajet.lignes.map(function (l) { return { key: l.key, label: l.label, amount: l.amount }; }).concat(sup);
     p.total = cents / 100;

@@ -147,8 +147,8 @@ const MAP_PROBE = () => {
       // Les médias base64 contiennent des suites de caractères aléatoires : exclus du grep de texte.
       const all = htmls.join('\n').replace(/data:[a-z]+\/[a-z0-9.+-]+;base64,[A-Za-z0-9+\/=]+/g, 'data:');
       const text = decode(all);
-      const absent = ['1,70', '23h', 'jour & nuit', 'temps réel', '30 € minimum'];
-      const present = ['1,80', '2,70', '8h00 – 00h00', "24h à l'avance"];
+      const absent = ['1,70', '23h', 'jour & nuit', 'temps réel', '3 € / km', '3 €/km personnes', '30 € minimum'];
+      const present = ['1,80', '2,70', '8h00 – 00h00', "24h à l'avance", '2 € par km au-delà des 10 km'];
       const hitsAbsent = absent.filter(k => all.toLowerCase().includes(k) || text.toLowerCase().includes(k) || all.includes(k.replace('&', '&amp;')) || all.includes(k.replace('é', '&eacute;')));
       const missing = present.filter(k => !(all.includes(k) || text.includes(k)));
       const counts = present.map(k => `${k}×${(all.split(k).length - 1)}`).join(', ');

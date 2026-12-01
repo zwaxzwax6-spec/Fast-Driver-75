@@ -2,15 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../assets/pricing.js');
 
-test('grille du 21/11/2026 : prix du km sur toute la distance, 3 € sous 10 km, 2 € à partir de 10 km (colis 2,70 € et 1,80 €)', () => {
-  assert.equal(P.computePrice({ mode: 'course', km: 5 }).total, 15);
-  assert.equal(P.computePrice({ mode: 'course', km: 9.5 }).total, 28.5);
-  assert.equal(P.computePrice({ mode: 'course', km: 10 }).total, 20);
-  assert.equal(P.computePrice({ mode: 'course', km: 15 }).total, 30);
-  assert.equal(P.computePrice({ mode: 'course', km: 18 }).total, 36);
+test('grille du 01/12/2026 : course 30 € jusqu’à 10 km inclus, puis 2 € par km au-delà ; colis inchangé (2,70 € et 1,80 €)', () => {
+  assert.equal(P.computePrice({ mode: 'course', km: 3 }).total, 30);
+  assert.equal(P.computePrice({ mode: 'course', km: 9.5 }).total, 30);
+  assert.equal(P.computePrice({ mode: 'course', km: 10 }).total, 30);
+  assert.equal(P.computePrice({ mode: 'course', km: 11 }).total, 32);
+  assert.equal(P.computePrice({ mode: 'course', km: 12.4 }).total, 34.8);
+  assert.equal(P.computePrice({ mode: 'course', km: 15 }).total, 40);
+  assert.equal(P.computePrice({ mode: 'course', km: 16.3 }).total, 42.6);   // Gare de Lyon → Orly 4
+  assert.equal(P.computePrice({ mode: 'course', km: 20 }).total, 50);
+  assert.equal(P.computePrice({ mode: 'course', km: 50 }).total, 110);
   assert.equal(P.computePrice({ mode: 'colis', km: 5 }).total, 13.5);
   assert.equal(P.computePrice({ mode: 'colis', km: 18 }).total, 32.4);
-  assert.equal(P.computePrice({ mode: 'course', km: 15, bagages: 1, night: true }).total, 45);
+  assert.equal(P.computePrice({ mode: 'course', km: 15, bagages: 1, night: true }).total, 55);
   assert.equal(P.computePrice({ mode: 'colis', km: 12.3 }).total, 22.14);
 });
 
@@ -23,9 +27,11 @@ test('distance arrondie à 0,1 km avant calcul', () => {
 
 test('lignes de détail', () => {
   const r = P.computePrice({ mode: 'course', km: 15, bagages: 2, night: true });
-  assert.deepEqual(r.lines.map(l => l.amount), [30, 5, 5, 10]);
-  assert.deepEqual(r.lines.map(l => l.label).slice(0, 1), ['15,0 km × ' + P.fmtEur(2)]);
-  assert.equal(r.total, 50);
+  assert.deepEqual(r.lines.map(l => l.amount), [30, 10, 5, 5, 10]);
+  assert.deepEqual(r.lines.map(l => l.label).slice(0, 2), ['Forfait jusqu’à 10 km', '5,0 km au-delà de 10 km × ' + P.fmtEur(2)]);
+  assert.equal(r.total, 60);
+  assert.deepEqual(P.computePrice({ mode: 'course', km: 10 }).lines.map(l => l.key), ['base']);
+  assert.deepEqual(P.computePrice({ mode: 'colis', km: 18 }).lines.map(l => l.label), ['18,0 km × ' + P.fmtEur(1.8)]);
 });
 
 test('bagages ignorés pour les colis, bornés 0..3', () => {
@@ -37,7 +43,7 @@ test('bagages ignorés pour les colis, bornés 0..3', () => {
 
 test('pas d’erreur de flottant', () => {
   assert.equal(P.computePrice({ mode: 'colis', km: 10.1 }).total, 18.18);
-  assert.equal(P.computePrice({ mode: 'course', km: 33.3 }).total, 66.6);
+  assert.equal(P.computePrice({ mode: 'course', km: 33.3 }).total, 76.6);
 });
 
 test('fmtEur', () => {
