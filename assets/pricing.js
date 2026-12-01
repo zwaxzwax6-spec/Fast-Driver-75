@@ -14,9 +14,7 @@
   var FORFAIT_COURSE_CENTS = 3000;                    // course jusqu'à 10 km inclus
   var RATE_COURT_COLIS_CENTS = 270;                   // colis : €/km sous 10 km
   var RATE_CENTS = { course: 200, colis: 180 };       // course : €/km au-delà de 10 km ; colis : €/km à partir de 10 km
-  var BAGAGE_EUR = 5;             // +5 € par bagage, dès le 1er bagage (décision client) : seule valeur à modifier
-  var BAGAGE_CENTS = BAGAGE_EUR * 100;
-  var NIGHT_CENTS = 1000;
+  // Le bagage (par bagage, dès le 1er) et la nuit : ceux de la grille en production (lib/grille.js, /api/grille), jamais ici.
   var MAX_BAGAGES = 3;
   var NIGHT_NOTICE_MS = 24 * 3600 * 1000;
   var IDF = ['75', '77', '78', '91', '92', '93', '94', '95'];
@@ -29,12 +27,27 @@
   }
   function fmtKm(km) { return roundKm(km).toFixed(1).replace('.', ','); }
 
+  /* Les suppléments de la grille en production : { bagageCentimes, nuitCentimes } (centimes entiers), ou null si invalides. */
+  function supplementsDe(g) {
+    var ok = function (n) { return typeof n === 'number' && n % 1 === 0 && n >= 0 && n <= 100000; };
+    return g && ok(g.bagageCentimes) && ok(g.nuitCentimes) ? { bagageCentimes: g.bagageCentimes, nuitCentimes: g.nuitCentimes } : null;
+  }
+
+  /* « 5 € », « 7,50 € » (espace insécable), comme les textes de la page. */
+  function fmtSupplement(cents) {
+    return (cents % 100 ? (cents / 100).toFixed(2).replace('.', ',') : String(cents / 100)) + '\u00a0€';
+  }
+
+  /* opts.supplements : ceux de la grille en production, exigés dès qu'il y a un bagage ou la nuit. */
   function computePrice(opts) {
     var mode = opts.mode, km = Number(opts.km);
     if (!RATE_CENTS[mode]) throw new Error('mode invalide');
     if (!isFinite(km) || km < 0) throw new Error('distance invalide');
     var bagages = mode === 'course' ? Number(opts.bagages || 0) : 0;
     if (!(bagages >= 0 && bagages <= MAX_BAGAGES && bagages % 1 === 0)) throw new Error('bagages invalides');
+
+    var sup = supplementsDe(opts.supplements);
+    if ((bagages || opts.night) && !sup) throw new Error('grille absente');
 
     var t = toTenths(km);
     var lines;
@@ -46,9 +59,9 @@
       lines = [{ key: 'km', label: fmtKm(t / 10) + ' km × ' + fmtEur(rate / 100), cents: t * rate / 10 }];
     }
     for (var i = 0; i < bagages; i++) {
-      lines.push({ key: 'bagage', label: 'Bagage ' + (i + 1), cents: BAGAGE_CENTS });
+      lines.push({ key: 'bagage', label: 'Bagage ' + (i + 1), cents: sup.bagageCentimes });
     }
-    if (opts.night) lines.push({ key: 'nuit', label: 'Prise en charge de nuit (00h – 8h)', cents: NIGHT_CENTS });
+    if (opts.night) lines.push({ key: 'nuit', label: 'Prise en charge de nuit (00h – 8h)', cents: sup.nuitCentimes });
 
     var total = 0;
     lines = lines.map(function (l) {
@@ -140,7 +153,8 @@
   return {
     TZ: TZ,
     MAX_BAGAGES: MAX_BAGAGES,
-    BAGAGE_EUR: BAGAGE_EUR,
+    supplementsDe: supplementsDe,
+    fmtSupplement: fmtSupplement,
     computePrice: computePrice,
     priceWithTrajet: priceWithTrajet,
     roundKm: roundKm,

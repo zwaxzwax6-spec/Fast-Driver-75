@@ -16,13 +16,22 @@ process.env.FD_SUPABASE_ANON_KEY = 'cle-anon';
 const ROOT = path.join(__dirname, '..');
 const quote = require(path.join(ROOT, 'api/quote.js'));
 const devis = require(path.join(ROOT, 'lib/devis.js'));
+const grille = require(path.join(ROOT, 'lib/grille.js'));
+const apiGrille = require(path.join(ROOT, 'api/grille.js'));
 
 const GDL = 'Gare de Lyon, 75012 Paris', ORLY4 = 'Aéroport d’Orly – Orly 4, 91550 Paray-Vieille-Poste';
-let appels = [], reponse;
-global.fetch = async (url, init) => {
+let appels = [], reponse, lecturesGrille = [];
+// La grille en production (grilles_tarifs, lecture anon) : la version 3 du 01/12/2026.
+let grilleProd = { status: 200, corps: [{ version: 3, grille: { kmCentimes: { colis: 180, course: 200 }, nuitCentimes: 1000, bagageCentimes: 500, seuilDixiemesKm: 100, kmCourtColisCentimes: 270, forfaitCourseCentimes: 3000 } }] };
+const fetchAppli = async (url, init) => {
+  if (String(url).includes('/rest/v1/grilles_tarifs')) {
+    lecturesGrille.push({ url, init });
+    return { ok: grilleProd.status === 200, status: grilleProd.status, json: async () => grilleProd.corps };
+  }
   appels.push({ url, init, corps: JSON.parse(init.body) });
   return { ok: reponse.status === 200, status: reponse.status, json: async () => reponse.corps };
 };
+global.fetch = fetchAppli;
 const devisAppli = (km, cents, label, lignes = [{ key: 'km', label, amount: cents / 100 }]) => ({
   status: 200,
   corps: {
@@ -118,4 +127,76 @@ test('sans adresse du serveur de l’appli (variables absentes) : 503, jamais un
   try {
     await assert.rejects(devis.itineraire('course', GDL, ORLY4), e => e instanceof devis.DevisError && e.status === 503);
   } finally { process.env.FD_SUPABASE_URL = url; }
+});
+
+function get(handler) {
+  return new Promise((resolve) => {
+    const req = { method: 'GET', headers: { host: 'localhost:3000' } };
+    const res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k.toLowerCase()] = v; }, end(s) { resolve({ status: this.statusCode, headers: this.headers, json: JSON.parse(s) }); } };
+    handler(req, res);
+  });
+}
+
+test('la grille en production : dernière version de grilles_tarifs, clé anon, gardée une minute', async (t) => {
+  global.fetch = fetchAppli;
+  grille.oublier(); lecturesGrille = [];
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T18:00:00Z') });
+  assert.deepEqual(await grille.supplements(), { bagageCentimes: 500, nuitCentimes: 1000 });
+  const u = new URL(lecturesGrille[0].url);
+  assert.equal(u.origin + u.pathname, 'https://appli.example.supabase.co/rest/v1/grilles_tarifs');
+  assert.equal(u.searchParams.get('order'), 'version.desc');
+  assert.equal(u.searchParams.get('limit'), '1');
+  assert.equal(lecturesGrille[0].init.headers.apikey, 'cle-anon');
+  await grille.supplements();
+  assert.equal(lecturesGrille.length, 1);
+  t.mock.timers.tick(61 * 1000);
+  grilleProd = { status: 200, corps: [{ version: 4, grille: { ...grilleProd.corps[0].grille, bagageCentimes: 700, nuitCentimes: 1500 } }] };
+  assert.deepEqual(await grille.supplements(), { bagageCentimes: 700, nuitCentimes: 1500 });
+  assert.equal(lecturesGrille.length, 2);
+  grilleProd = { status: 200, corps: [{ version: 3, grille: { kmCentimes: { colis: 180, course: 200 }, nuitCentimes: 1000, bagageCentimes: 500, seuilDixiemesKm: 100, kmCourtColisCentimes: 270, forfaitCourseCentimes: 3000 } }] };
+  grille.oublier();
+});
+
+test('quote : le bagage et la nuit de la grille en production (changée par le gérant : le prix suit)', async () => {
+  global.fetch = fetchAppli;
+  const lignes = [{ key: 'base', label: 'Forfait jusqu’à 10\u00a0km', amount: 30 }, { key: 'km', label: '6,3 km au-delà de 10\u00a0km × 2,00\u00a0€', amount: 12.6 }];
+  reponse = devisAppli(16.3, 4260, null, lignes);
+  const sauve = grilleProd;
+  grilleProd = { status: 200, corps: [{ version: 4, grille: { ...sauve.corps[0].grille, bagageCentimes: 800, nuitCentimes: 1200 } }] };
+  grille.oublier();
+  try {
+    const r = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 1 });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(r.json.supplements, { bagageCentimes: 800, nuitCentimes: 1200 });
+    assert.equal(r.json.price.total, 50.6);
+    // la nuit, ajoutée par la page avec les suppléments renvoyés : 42,60 + 8 + 12
+    const P = require(path.join(ROOT, 'assets/pricing.js'));
+    assert.equal(P.priceWithTrajet({ mode: 'course', km: 16.3, bagages: 1, night: true, supplements: r.json.supplements }, r.json.trajet).total, 62.6);
+  } finally { grilleProd = sauve; grille.oublier(); }
+});
+
+test('grille illisible ou injoignable : quote 503, jamais un autre prix ; /api/grille 503', async () => {
+  global.fetch = fetchAppli;
+  reponse = devisAppli(16.3, 4260, null, [{ key: 'base', label: 'Forfait', amount: 30 }, { key: 'km', label: 'km', amount: 12.6 }]);
+  const sauve = grilleProd;
+  try {
+    for (const g of [{ status: 500, corps: { message: 'x' } }, { status: 200, corps: [] }, { status: 200, corps: [{ version: 9, grille: { bagageCentimes: 'cinq' } }] }]) {
+      grilleProd = g; grille.oublier();
+      const r = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 }, bagages: 1 });
+      assert.equal(r.status, 503, JSON.stringify(r.json));
+      assert.equal(r.json.price, undefined);
+      const a = await get(apiGrille);
+      assert.equal(a.status, 503);
+      assert.equal(a.headers['cache-control'], 'no-store');
+    }
+  } finally { grilleProd = sauve; grille.oublier(); }
+});
+
+test('/api/grille : le bagage et la nuit, mis en cache une minute par le CDN', async () => {
+  global.fetch = fetchAppli;
+  grille.oublier();
+  const a = await get(apiGrille);
+  assert.equal(a.status, 200);
+  assert.deepEqual(a.json, { ok: true, bagageCentimes: 500, nuitCentimes: 1000 });
+  assert.match(a.headers['cache-control'], /s-maxage=60/);
 });

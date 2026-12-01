@@ -3,6 +3,7 @@
 var P = require('../assets/pricing.js');
 var http = require('../lib/http');
 var devis = require('../lib/devis');
+var grille = require('../lib/grille');
 
 /* L'adresse choisie dans la liste : son libellé (le serveur de l'appli la géocode, comme pour l'appli). */
 function libelle(p) {
@@ -17,16 +18,17 @@ module.exports = http.postHandler(async function (body) {
   var bagages = mode === 'course' ? Number(body.bagages || 0) : 0;
   if (!(bagages >= 0 && bagages <= P.MAX_BAGAGES && bagages % 1 === 0)) throw new http.HttpError(400, 'Nombre de bagages invalide.');
 
-  // La distance et le prix du trajet de l'appli (même fonction serveur, mêmes adresses) : jamais un autre calcul.
-  var r;
+  // La distance et le prix du trajet de l'appli (même fonction serveur, mêmes adresses), le bagage et la nuit de sa grille
+  // en production : jamais un autre calcul.
+  var r, sup;
   try {
-    r = await devis.itineraire(mode, from, to);
+    [r, sup] = await Promise.all([devis.itineraire(mode, from, to), grille.supplements()]);
   } catch (e) {
-    if (e instanceof devis.DevisError) throw new http.HttpError(e.status, e.message, { code: e.code });
+    if (e instanceof devis.DevisError || e instanceof grille.GrilleError) throw new http.HttpError(e.status, e.message, { code: e.code });
     throw e;
   }
-  // Prix hors majoration de nuit : la page l'ajuste en direct selon la date et l'heure choisies.
-  var price = P.priceWithTrajet({ mode: mode, km: r.distanceKm, bagages: bagages }, r.trajet);
+  // Prix hors majoration de nuit : la page l'ajuste en direct selon la date et l'heure choisies (avec `supplements`).
+  var price = P.priceWithTrajet({ mode: mode, km: r.distanceKm, bagages: bagages, supplements: sup }, r.trajet);
   return {
     body: {
       ok: true,
@@ -34,6 +36,7 @@ module.exports = http.postHandler(async function (body) {
       durationMin: r.durationMin,
       geometry: r.geometry,
       trajet: r.trajet,
+      supplements: sup,
       price: price
     }
   };

@@ -6,6 +6,7 @@ var V = require('../lib/validate');
 var antispam = require('../lib/antispam');
 var geo = require('../lib/geo');
 var devis = require('../lib/devis');
+var grille = require('../lib/grille');
 var T = require('../lib/templates');
 var notifyWithRef = require('../lib/notify').notifyWithRef;
 var W = require('../lib/whatsapp');
@@ -62,12 +63,16 @@ module.exports = http.postHandler(async function (body, req) {
     from = places[0].label;
     to = places[1].label;
     verified = true;
-    try {
-      routeInfo = await devis.itineraire(d.mode, d.from, d.to);
-      price = P.priceWithTrajet({ mode: d.mode, km: routeInfo.distanceKm, bagages: bagages, night: pickup.night }, routeInfo.trajet);
-    } catch (e) {
-      if (!(e instanceof devis.DevisError)) throw e;
-      console.error('[booking] itinéraire indisponible', e.code);
+    // Sans grille, la distance reste connue et le prix est « à confirmer ».
+    var rs = await Promise.allSettled([devis.itineraire(d.mode, d.from, d.to), grille.supplements()]);
+    rs.forEach(function (x) {
+      if (x.status !== 'rejected') return;
+      if (!(x.reason instanceof devis.DevisError) && !(x.reason instanceof grille.GrilleError)) throw x.reason;
+      console.error('[booking] itinéraire ou grille indisponible', x.reason.code);
+    });
+    if (rs[0].status === 'fulfilled') routeInfo = rs[0].value;
+    if (routeInfo && rs[1].status === 'fulfilled') {
+      price = P.priceWithTrajet({ mode: d.mode, km: routeInfo.distanceKm, bagages: bagages, night: pickup.night, supplements: rs[1].value }, routeInfo.trajet);
     }
   }
 

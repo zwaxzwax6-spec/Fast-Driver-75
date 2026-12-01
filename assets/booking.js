@@ -62,9 +62,6 @@
     a.addEventListener('click', function () { setMode(a.dataset.openTab); });
   });
 
-  // Libellé du supplément bagage tiré de la constante unique de la grille.
-  $('f-bag-price').textContent = '(+' + P.fmtEur(P.BAGAGE_EUR).replace(',00', '') + ' par bagage)';
-
   var today = P.todayParis();
   el.date.min = today;
   $('m-date').min = today;
@@ -138,7 +135,7 @@
       if (my !== state.seq) return;
       el.wait.hidden = true;
       if (r.status === 200 && r.json.ok) {
-        state.route = { km: r.json.distanceKm, min: r.json.durationMin, geometry: r.json.geometry, trajet: r.json.trajet };
+        state.route = { km: r.json.distanceKm, min: r.json.durationMin, geometry: r.json.geometry, trajet: r.json.trajet, supplements: r.json.supplements };
         renderPrice({ reveal: true });
         showMap(state.route.geometry);
       } else {
@@ -177,7 +174,8 @@
       return;
     }
     var pk = pickup();
-    var price = P.priceWithTrajet({ mode: state.mode, km: r.km, bagages: Number(el.bag.value || 0), night: pk.night }, r.trajet);
+    // Le bagage et la nuit : ceux de la grille en production, renvoyés avec le devis.
+    var price = P.priceWithTrajet({ mode: state.mode, km: r.km, bagages: Number(el.bag.value || 0), night: pk.night, supplements: r.supplements }, r.trajet);
     el.lines.innerHTML = price.lines.map(function (l) {
       return '<div class="q-line"><span>' + FD.esc(l.label) + '</span><b>' + P.fmtEur(l.amount) + '</b></div>';
     }).join('');

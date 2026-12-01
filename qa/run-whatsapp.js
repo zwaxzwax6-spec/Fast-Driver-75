@@ -16,6 +16,7 @@ const path = require('path');
 
 const SITE = path.join(__dirname, '..');
 const P = require(path.join(SITE, 'assets/pricing.js'));
+const SUP = require(path.join(SITE, 'lib/fixtures/grille.json'));   // bagage et nuit de la grille en production (01/12/2026)
 const WA = require(path.join(SITE, 'assets/whatsapp.js'));
 const ITER = process.argv[2] || '1';
 const OUT = path.join(SITE, 'test-output', 'qa', 'whatsapp-iter-' + ITER);
@@ -172,7 +173,7 @@ async function uiBooking(ctx, mode, tag) {
   const icon = await p.locator('#resa-go svg').count();
   const q = await p.evaluate(() => document.querySelector('#route-meta span').textContent);
   const km = parseFloat(q.replace(',', '.'));
-  const ui = { from: await p.inputValue('#f-dep'), to: await p.inputValue('#f-arr'), km, price: P.computePrice({ mode, km, bagages: +f.bagages, night: false }) };
+  const ui = { from: await p.inputValue('#f-dep'), to: await p.inputValue('#f-arr'), km, price: P.computePrice({ mode, km, bagages: +f.bagages, night: false, supplements: SUP }) };
   await sleep(3200); // anti-spam : > 3 s sur la page
   if (PROD) {
     const { from, to, price } = ui;
@@ -314,7 +315,7 @@ async function uiBooking(ctx, mode, tag) {
       const fText = fake.json.whatsapp ? decode(fake.json.whatsapp.url).text : '';
       if (fake.json.ref) refs.push(['Course prix falsifié', fake.json.ref, 'Martin ' + RUN + '-W2']);
       const fKm = kmFrom(fText);
-      const want = fKm != null ? P.computePrice({ mode: 'course', km: fKm, bagages: 1, night: false }).total : NaN;
+      const want = fKm != null ? P.computePrice({ mode: 'course', km: fKm, bagages: 1, night: false, supplements: SUP }).total : NaN;
       record('W2', fake.status === 200 && fake.json.price && fake.json.price.total === want && fText.includes('Prix estimatif : ' + eur(want)) && !/\b1,00|0,1 km/.test(fText) && quote && Math.abs(quote.total - want) < 0.001,
         `POST avec price=1, totalText « 1,00 € », km=0,1 → message « ${(fText.split('\n').find(l => l.startsWith('Distance')) || '—')} » · prix serveur ${fake.json.price ? P.fmtEur(fake.json.price.total) : '—'} = grille pour ${fKm != null ? P.fmtKm(fKm) : '?'} km + 1 bagage (${P.fmtEur(want)}) = prix de l’UI ${quote ? P.fmtEur(quote.total) : '—'}`);
 

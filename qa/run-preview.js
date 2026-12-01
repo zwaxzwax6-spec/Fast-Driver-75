@@ -14,6 +14,7 @@ const pixelmatch = require('pixelmatch');
 
 const SITE = path.join(__dirname, '..');
 const P = require(path.join(SITE, 'assets/pricing.js'));
+const SUP = require(path.join(SITE, 'lib/fixtures/grille.json'));   // bagage et nuit de la grille en production (01/12/2026)
 const ITER = process.argv[2] || '1';
 const OUT = path.join(SITE, 'test-output', 'qa', 'preview-iter-' + ITER);
 const BASE = (process.env.QA_BASE || '').replace(/\/$/, '');
@@ -291,7 +292,7 @@ function proxy(port, target, withToken) {
 
     /* ================= C4 ================= */
     {
-      const cases = [['6 km pers', { mode: 'course', km: 6 }, 18], ['10 km colis', { mode: 'colis', km: 10 }, 18], ['15 km pers', { mode: 'course', km: 15 }, 30], ['15 km colis', { mode: 'colis', km: 15 }, 27], ['15 km pers 01h00 + 1 bagage', { mode: 'course', km: 15, bagages: 1, night: P.checkPickup(parisDate(3), '01:00').night }, 45], ['12,3 km colis', { mode: 'colis', km: 12.3 }, 22.14]];
+      const cases = [['6 km pers', { mode: 'course', km: 6 }, 18], ['10 km colis', { mode: 'colis', km: 10 }, 18], ['15 km pers', { mode: 'course', km: 15 }, 30], ['15 km colis', { mode: 'colis', km: 15 }, 27], ['15 km pers 01h00 + 1 bagage', { mode: 'course', km: 15, bagages: 1, night: P.checkPickup(parisDate(3), '01:00').night, supplements: SUP }, 45], ['12,3 km colis', { mode: 'colis', km: 12.3 }, 22.14]];
       const vals = cases.map(([l, o, e]) => ({ l, got: P.computePrice(o).total, e }));
       let npm = '';
       try { npm = execSync('npm test --silent 2>&1', { cwd: SITE, env: { ...process.env, VERCEL_ENV: '', MOCK_EXTERNAL: '1', ORS_API_KEY: '', RESEND_API_KEY: '', RESEND_DOMAIN_VERIFIED: '', EMAIL_FROM: '', EMAIL_TO: 'delivered@resend.dev' } }).toString(); } catch (e) { npm = String(e.stdout); }
@@ -787,13 +788,13 @@ function proxy(port, target, withToken) {
     {
       // C5
       const m5 = (await waitMails(c5since, RUN + '-C5', 1))[0];
-      const q = P.computePrice({ mode: 'course', km: parisKm, bagages: 1 });
+      const q = P.computePrice({ mode: 'course', km: parisKm, bagages: 1, supplements: SUP });
       record('C5', c5.status === 200 && m5 && m5.subject.includes(P.fmtEur(q.total)) && m5.last_event === 'delivered',
         `POST avec prix = 1 € → e-mail « ${m5 ? m5.subject.replace(RUN + '-C5', '…') : 'aucun'} » (statut Resend: ${m5 ? m5.last_event : '—'}) · attendu ${P.fmtEur(q.total)} pour ${P.fmtKm(parisKm)} km + 1 bagage`);
       // C6
       const m6 = await waitMails(c5since, RUN + '-C6', 1, 60000);
       const m6a = m6.filter(m => m.subject.includes(RUN + '-C6a'));
-      record('C6', c6a.status === 422 && c6b.status === 200 && m6a.length === 0 && c6b.json.price && Math.abs(c6b.json.price.total - P.computePrice({ mode: 'course', km: parisKm, bagages: 1, night: true }).total) < 0.001,
+      record('C6', c6a.status === 422 && c6b.status === 200 && m6a.length === 0 && c6b.json.price && Math.abs(c6b.json.price.total - P.computePrice({ mode: 'course', km: parisKm, bagages: 1, night: true, supplements: SUP }).total) < 0.001,
         `02h00 le ${soon.date} (< 24 h) → HTTP ${c6a.status} « ${c6a.json.error} » · 02h00 le ${later.date} (> 24 h) → HTTP ${c6b.status}, ${c6b.json.price && c6b.json.price.totalText} (dont +10 € nuit)`);
       // C8
       const c8 = results._c8;

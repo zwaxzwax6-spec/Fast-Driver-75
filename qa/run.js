@@ -177,10 +177,11 @@ const MAP_PROBE = () => {
     /* ================= C4 : tests unitaires ================= */
     {
       const P = require(path.join(SITE, 'assets/pricing.js'));
+      const SUP = require(path.join(SITE, 'lib/fixtures/grille.json'));   // bagage et nuit de la grille en production (01/12/2026)
       const cases = [
         ['6 km pers', { mode: 'course', km: 6 }, 18], ['10 km colis', { mode: 'colis', km: 10 }, 18],
         ['15 km pers', { mode: 'course', km: 15 }, 30], ['15 km colis', { mode: 'colis', km: 15 }, 27],
-        ['15 km pers 01h00 + 1 bagage', { mode: 'course', km: 15, bagages: 1, night: P.checkPickup(parisDate(3), '01:00').night }, 45],
+        ['15 km pers 01h00 + 1 bagage', { mode: 'course', km: 15, bagages: 1, night: P.checkPickup(parisDate(3), '01:00').night, supplements: SUP }, 45],
         ['12,3 km colis', { mode: 'colis', km: 12.3 }, 22.14]
       ];
       const vals = cases.map(([l, o, e]) => ({ l, got: P.computePrice(o).total, e }));

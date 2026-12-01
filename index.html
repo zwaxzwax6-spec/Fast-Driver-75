@@ -128,7 +128,7 @@
           <div class="field" data-field="date"><label for="f-date">Date</label><input id="f-date" name="date" type="date" required><p class="f-err"></p></div>
           <div class="field" data-field="time"><label for="f-time">Heure</label><input id="f-time" name="time" type="time" step="300" required><p class="f-err"></p></div>
         </div>
-        <div class="field" data-field="bagages" id="f-bag-wrap"><label for="f-bag">Bagages <span class="opt" id="f-bag-price">(+5&nbsp;&euro; par bagage)</span></label>
+        <div class="field" data-field="bagages" id="f-bag-wrap"><label for="f-bag">Bagages <span class="opt" id="f-bag-price">(+<span data-grille="bagage">5&nbsp;&euro;</span> par bagage)</span></label>
           <select id="f-bag" name="bagages"><option value="0">Aucun bagage</option><option value="1">1 bagage</option><option value="2">2 bagages</option><option value="3">3 bagages</option></select><p class="f-err"></p></div>
 
         <p class="q-alert" id="q-alert" role="alert" hidden></p>
@@ -218,8 +218,8 @@
       </div>
     </div>
     <div class="extras rv">
-      <span class="extra"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>Nuit 00h&ndash;8h <b>+10&nbsp;&euro;</b> &middot; r&eacute;servez 24h avant</span></span>
-      <span class="extra"><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 20v1m6-1v1"/></svg><span>Bagage <b>+5&nbsp;&euro;</b></span></span>
+      <span class="extra"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>Nuit 00h&ndash;8h <b>+<span data-grille="nuit">10&nbsp;&euro;</span></b> &middot; r&eacute;servez 24h avant</span></span>
+      <span class="extra"><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 20v1m6-1v1"/></svg><span>Bagage <b>+<span data-grille="bagage">5&nbsp;&euro;</span></b></span></span>
       <span class="extra"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>R&eacute;servation &agrave; l'avance recommand&eacute;e</span></span>
     </div>
   </div>
@@ -280,11 +280,11 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Combien &ccedil;a co&ucirc;te&nbsp;?<span class="pl"></span></button>
-        <div class="faq-a"><p>Transport de personnes&nbsp;: 30&nbsp;&euro; jusqu'&agrave; 10&nbsp;km, quelle que soit la distance&nbsp;; au-del&agrave;, 30&nbsp;&euro; + 2&nbsp;&euro; par kilom&egrave;tre au-del&agrave; des 10&nbsp;km. Livraison de colis&nbsp;: 2,70&nbsp;&euro; par kilom&egrave;tre sous 10&nbsp;km, 1,80&nbsp;&euro; par kilom&egrave;tre &agrave; partir de 10&nbsp;km, sur toute la distance. Nuit (00h &ndash; 8h)&nbsp;: +10&nbsp;&euro;, sur r&eacute;servation 24h &agrave; l'avance. +5&nbsp;&euro; par bagage. Le prix s'affiche avant de r&eacute;server.</p></div>
+        <div class="faq-a"><p>Transport de personnes&nbsp;: 30&nbsp;&euro; jusqu'&agrave; 10&nbsp;km, quelle que soit la distance&nbsp;; au-del&agrave;, 30&nbsp;&euro; + 2&nbsp;&euro; par kilom&egrave;tre au-del&agrave; des 10&nbsp;km. Livraison de colis&nbsp;: 2,70&nbsp;&euro; par kilom&egrave;tre sous 10&nbsp;km, 1,80&nbsp;&euro; par kilom&egrave;tre &agrave; partir de 10&nbsp;km, sur toute la distance. Nuit (00h &ndash; 8h)&nbsp;: +<span data-grille="nuit">10&nbsp;&euro;</span>, sur r&eacute;servation 24h &agrave; l'avance. +<span data-grille="bagage">5&nbsp;&euro;</span> par bagage. Le prix s'affiche avant de r&eacute;server.</p></div>
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Vous roulez la nuit&nbsp;?<span class="pl"></span></button>
-        <div class="faq-a"><p>Nous roulons de 8h00 &agrave; minuit, 7j/7. La nuit (00h &ndash; 8h), c'est possible sur r&eacute;servation 24h &agrave; l'avance, avec un suppl&eacute;ment de 10&nbsp;&euro;.</p></div>
+        <div class="faq-a"><p>Nous roulons de 8h00 &agrave; minuit, 7j/7. La nuit (00h &ndash; 8h), c'est possible sur r&eacute;servation 24h &agrave; l'avance, avec un suppl&eacute;ment de <span data-grille="nuit">10&nbsp;&euro;</span>.</p></div>
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Quelle zone couvrez-vous&nbsp;?<span class="pl"></span></button>
@@ -435,6 +435,7 @@ document.querySelectorAll('.faq-q').forEach(function(q){
 });
 </script>
 <script src="/assets/pricing.js" defer></script>
+<script src="/assets/grille.js" defer></script>
 <script src="/assets/places.js" defer></script>
 <script src="/assets/whatsapp.js" defer></script>
 <script src="/assets/forms.js" defer></script>
