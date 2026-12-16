@@ -23,7 +23,14 @@ const GDL = 'Gare de Lyon, 75012 Paris', ORLY4 = 'Aéroport d’Orly – Orly 4,
 let appels = [], reponse, lecturesGrille = [];
 // La grille en production (grilles_tarifs, lecture anon) : la version 3 du 01/12/2026.
 let grilleProd = { status: 200, corps: [{ version: 3, grille: { kmCentimes: { colis: 180, course: 200 }, nuitCentimes: 1000, bagageCentimes: 500, seuilDixiemesKm: 100, kmCourtColisCentimes: 270, forfaitCourseCentimes: 3000 } }] };
+// Les horaires de service du gérant (reglages, cle = horaires, lecture anon).
+let horairesProd = { status: 200, corps: [{ valeur: { debut: '08:00', fin: '00:00' } }] }, lecturesHoraires = [];
 const fetchAppli = async (url, init) => {
+  if (String(url).includes('/rest/v1/reglages')) {
+    lecturesHoraires.push({ url, init });
+    if (horairesProd === 'injoignable') throw new TypeError('fetch failed');
+    return { ok: horairesProd.status === 200, status: horairesProd.status, json: async () => horairesProd.corps };
+  }
   if (String(url).includes('/rest/v1/grilles_tarifs')) {
     lecturesGrille.push({ url, init });
     return { ok: grilleProd.status === 200, status: grilleProd.status, json: async () => grilleProd.corps };
@@ -197,7 +204,7 @@ test('/api/grille : tous les montants de la grille, mis en cache une minute par 
   grille.oublier();
   const a = await get(apiGrille);
   assert.equal(a.status, 200);
-  assert.deepEqual(a.json, { ok: true, bagageCentimes: 500, nuitCentimes: 1000, forfaitCourseCentimes: 3000, kmCourseCentimes: 200, kmCourtColisCentimes: 270, kmColisCentimes: 180, seuilDixiemesKm: 100 });
+  assert.deepEqual(a.json, { ok: true, bagageCentimes: 500, nuitCentimes: 1000, forfaitCourseCentimes: 3000, kmCourseCentimes: 200, kmCourtColisCentimes: 270, kmColisCentimes: 180, seuilDixiemesKm: 100, horaires: { debut: '08:00', fin: '00:00' } });
   assert.match(a.headers['cache-control'], /s-maxage=60/);
 });
 
@@ -237,4 +244,58 @@ test('une grille que l’appli accepte mais dont les textes de la page ne saurai
       assert.equal(a.status, 503);
     }
   } finally { grilleProd = sauve; grille.oublier(); }
+});
+
+test('horaires du gérant : reglages (cle = horaires) lus avec la clé anon, gardés une minute ; renvoyés par /api/grille et quote', async (t) => {
+  global.fetch = fetchAppli;
+  grille.oublier(); lecturesHoraires = [];
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-16T18:00:00Z') });
+  const sauve = horairesProd;
+  try {
+    horairesProd = { status: 200, corps: [{ valeur: { debut: '07:00', fin: '02:00' } }] };
+    assert.deepEqual(await grille.horaires(), { debut: '07:00', fin: '02:00' });
+    assert.equal(lecturesHoraires.length, 1);
+    assert.equal(lecturesHoraires[0].url, 'https://appli.example.supabase.co/rest/v1/reglages?select=valeur&cle=eq.horaires');
+    assert.equal(lecturesHoraires[0].init.headers.apikey, 'cle-anon');
+    assert.equal(lecturesHoraires[0].init.headers.authorization, 'Bearer cle-anon');
+    // gardés une minute
+    horairesProd = { status: 200, corps: [{ valeur: { debut: '00:00', fin: '00:00' } }] };
+    assert.deepEqual(await grille.horaires(), { debut: '07:00', fin: '02:00' });
+    assert.equal(lecturesHoraires.length, 1);
+    t.mock.timers.tick(60 * 1000);
+    assert.deepEqual(await grille.horaires(), { debut: '00:00', fin: '00:00' });
+    assert.equal(lecturesHoraires.length, 2);
+    // /api/grille et quote : les horaires lus
+    const a = await get(apiGrille);
+    assert.equal(a.status, 200);
+    assert.deepEqual(a.json.horaires, { debut: '00:00', fin: '00:00' });
+    reponse = devisAppli(16.3, 4260, null, [{ key: 'base', label: 'Forfait', amount: 30 }, { key: 'km', label: 'km', amount: 12.6 }]);
+    const q = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 } });
+    assert.equal(q.status, 200);
+    assert.deepEqual(q.json.horaires, { debut: '00:00', fin: '00:00' });
+  } finally { horairesProd = sauve; grille.oublier(); }
+});
+
+test('horaires illisibles ou injoignables : 08:00–00:00 (les horaires d’avant), jamais un devis bloqué', async () => {
+  global.fetch = fetchAppli;
+  const sauve = horairesProd;
+  try {
+    for (const h of ['injoignable', { status: 500, corps: { message: 'x' } }, { status: 200, corps: [] }, { status: 200, corps: [{ valeur: null }] },
+                     { status: 200, corps: [{ valeur: { debut: '7h', fin: '02:00' } }] }, { status: 200, corps: [{ valeur: { debut: '07:00', fin: '24:00' } }] }]) {
+      horairesProd = h; grille.oublier();
+      assert.deepEqual(await grille.horaires(), { debut: '08:00', fin: '00:00' }, JSON.stringify(h));
+      reponse = devisAppli(16.3, 4260, null, [{ key: 'base', label: 'Forfait', amount: 30 }, { key: 'km', label: 'km', amount: 12.6 }]);
+      const q = await call(quote, { mode: 'course', from: { lon: 2.37, lat: 48.84, label: GDL }, to: { lon: 2.36, lat: 48.73, label: ORLY4 } });
+      assert.equal(q.status, 200, JSON.stringify(h));
+      assert.deepEqual(q.json.horaires, { debut: '08:00', fin: '00:00' });
+    }
+    // grille indisponible : /api/grille 503, mais avec les horaires (la nuit de la page reste juste)
+    horairesProd = { status: 200, corps: [{ valeur: { debut: '07:00', fin: '02:00' } }] };
+    const g = grilleProd;
+    grilleProd = { status: 500, corps: { message: 'x' } }; grille.oublier();
+    const a = await get(apiGrille);
+    assert.equal(a.status, 503);
+    assert.deepEqual(a.json.horaires, { debut: '07:00', fin: '02:00' });
+    grilleProd = g;
+  } finally { horairesProd = sauve; grille.oublier(); }
 });

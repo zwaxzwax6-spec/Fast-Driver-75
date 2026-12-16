@@ -41,9 +41,12 @@ module.exports = http.postHandler(async function (body, req) {
   var d = v.data;
   var bagages = d.mode === 'course' ? (d.bagages || 0) : 0;
 
-  var pickup = P.checkPickup(d.date, d.time);
+  // La nuit : en dehors des horaires de service du gérant (lib/grille.js ; 08:00–00:00 sans réponse valable).
+  var horaires = await grille.horaires();
+  var pickup = P.checkPickup(d.date, d.time, undefined, horaires);
   if (pickup.error) {
-    throw new http.HttpError(422, P.PICKUP_MESSAGES[pickup.error], { errors: { time: P.PICKUP_MESSAGES[pickup.error] } });
+    var msg = P.pickupMessages(horaires)[pickup.error];
+    throw new http.HttpError(422, msg, { errors: { time: msg } });
   }
 
   // Adresses re-géocodées et itinéraire recalculé côté serveur : rien ne vient du navigateur. La distance et le prix du trajet
@@ -76,7 +79,7 @@ module.exports = http.postHandler(async function (body, req) {
     });
     if (rs[0].status === 'fulfilled') routeInfo = rs[0].value;
     if (routeInfo && rs[1].status === 'fulfilled') {
-      price = P.priceWithTrajet({ mode: d.mode, km: routeInfo.distanceKm, bagages: bagages, night: pickup.night, supplements: rs[1].value }, routeInfo.trajet);
+      price = P.priceWithTrajet({ mode: d.mode, km: routeInfo.distanceKm, bagages: bagages, night: pickup.night, horaires: horaires, supplements: rs[1].value }, routeInfo.trajet);
     }
   }
 

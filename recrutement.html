@@ -98,7 +98,7 @@
         <a href="/recrutement">On recrute</a>
       </div>
     </div>
-    <div class="f-bottom"><span>&copy; 2026 Fast Driver &middot; Paris &amp; &Icirc;le-de-France &middot; 8h00 &ndash; 00h00, 7j/7</span> <span>Toujours &agrave; l'heure.</span></div>
+    <div class="f-bottom"><span>&copy; 2026 Fast Driver &middot; Paris &amp; &Icirc;le-de-France &middot; <span data-horaires="service">8h00 &ndash; 00h00</span>, 7j/7</span> <span>Toujours &agrave; l'heure.</span></div>
   </div>
 </footer>
 
@@ -116,6 +116,8 @@ document.querySelectorAll('.rv').forEach(function(el){ io.observe(el); });
 var nav = document.getElementById('nav');
 addEventListener('scroll', function(){ nav.classList.toggle('scrolled', scrollY > 30); }, {passive:true});
 </script>
+<script src="/assets/pricing.js" defer></script>
+<script src="/assets/grille.js" defer></script>
 <script src="/assets/forms.js" defer></script>
 <script src="/assets/recrutement.js" defer></script>
 </body>

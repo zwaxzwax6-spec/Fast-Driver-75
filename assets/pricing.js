@@ -17,6 +17,9 @@
   // Le bagage (par bagage, dès le 1er) et la nuit : ceux de la grille en production (lib/grille.js, /api/grille), jamais ici.
   var MAX_BAGAGES = 3;
   var NIGHT_NOTICE_MS = 24 * 3600 * 1000;
+  // Les horaires de service du gérant (réglage `horaires` du serveur de l'appli, lib/grille.js, /api/grille) : la « nuit » est
+  // en dehors (supplément de nuit, réservation 24 h à l'avance). Sans horaires lus : ceux-ci, les horaires d'avant les réglages.
+  var HORAIRES_DEFAUT = { debut: '08:00', fin: '00:00' };
   var IDF = ['75', '77', '78', '91', '92', '93', '94', '95'];
 
   function toTenths(km) { return Math.round(Number((km * 10).toFixed(6))); }
@@ -84,7 +87,7 @@
     for (var i = 0; i < bagages; i++) {
       lines.push({ key: 'bagage', label: 'Bagage ' + (i + 1), cents: sup.bagageCentimes });
     }
-    if (opts.night) lines.push({ key: 'nuit', label: 'Prise en charge de nuit (00h – 8h)', cents: sup.nuitCentimes });
+    if (opts.night) lines.push({ key: 'nuit', label: libelleNuit(opts.horaires), cents: sup.nuitCentimes });
 
     var total = 0;
     lines = lines.map(function (l) {
@@ -150,12 +153,67 @@
     return new Date(ms);
   }
 
-  /* Vérifie une prise en charge : nuit (00h00–07h59) et délai de 24 h. */
-  function checkPickup(date, time, now) {
+  /* ---------- Horaires de service (comme horsHoraires, messageNuit et libelleNuit de l'appli, packages/core) ---------- */
+  function minutes(hm) { var t = TIME_RE.exec(hm); return +t[1] * 60 + +t[2]; }
+
+  /* { debut, fin } (HH:MM) des horaires lus, ou null si invalides. */
+  function horairesDe(h) {
+    return h && TIME_RE.test(h.debut) && TIME_RE.test(h.fin) ? { debut: h.debut, fin: h.fin } : null;
+  }
+  function horaires(h) { return horairesDe(h) || HORAIRES_DEFAUT; }
+
+  /* Vrai en dehors des horaires de service : la nuit. Fin à 00:00 = minuit ; début = fin : 24 h sur 24, jamais de nuit. */
+  function horsHoraires(time, h) {
+    h = horaires(h);
+    var m = minutes(time), d = minutes(h.debut), f = minutes(h.fin) || 1440;
+    if (d === f % 1440) return false;   // 24 h sur 24
+    return f > d ? !(m >= d && m < f) : !(m >= d || m < f);
+  }
+  function h24(h) { h = horaires(h); return minutes(h.debut) === minutes(h.fin); }
+
+  function hFr(hm) { return hm.replace(':', 'h'); }                                        // 07:59 → 07h59
+  function hCourt(hm) { return Number(hm.slice(0, 2)) + 'h' + (hm.slice(3) === '00' ? '' : hm.slice(3)); }   // 08:00 → 8h, 07:30 → 7h30
+  function veille(hm) { var m = (minutes(hm) + 1439) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+
+  /* « Les prises en charge entre 00h00 et 07h59 se réservent au moins 24h à l’avance. » */
+  function messageNuit(h) {
+    h = horaires(h);
+    return 'Les prises en charge entre ' + hFr(h.fin) + ' et ' + hFr(veille(h.debut)) + ' se réservent au moins 24h à l’avance.';
+  }
+  /* « Prise en charge de nuit (00h – 8h) » */
+  function libelleNuit(h) {
+    h = horaires(h);
+    var fin = h.fin.slice(3) === '00' ? h.fin.slice(0, 2) + 'h' : hFr(h.fin);
+    return 'Prise en charge de nuit (' + fin + ' – ' + hCourt(h.debut) + ')';
+  }
+  function pickupMessages(h) {
+    return {
+      invalide: 'Choisissez une date et une heure valides.',
+      passe: 'Cette date est déjà passée : choisissez une heure à venir.',
+      nuit24h: messageNuit(h)
+    };
+  }
+
+  /* Les heures des textes de la page ([data-horaires]) ; `h24` : 24 h sur 24 (les mentions de nuit, [data-nuit], masquées). */
+  function textesHoraires(h) {
+    h = horaires(h);
+    var heure = function (hm) { var n = Number(hm.slice(0, 2)); return (n ? String(n) : '00') + 'h' + hm.slice(3); };   // 8h00, 00h00, 2h00
+    var nuit = libelleNuit(h).slice('Prise en charge de nuit ('.length, -1);
+    if (h24(h)) return { h24: true, service: '24h/24', 'de-a': '24h/24', nuit: '', 'nuit-court': '' };
+    return {
+      h24: false,
+      service: heure(h.debut) + ' – ' + heure(h.fin),                                  // 8h00 – 00h00
+      'de-a': 'de ' + heure(h.debut) + ' à ' + (h.fin === '00:00' ? 'minuit' : heure(h.fin)),   // de 8h00 à minuit
+      nuit: nuit,                                                                       // 00h – 8h
+      'nuit-court': nuit.replace(' – ', '–')                                            // 00h–8h
+    };
+  }
+
+  /* Vérifie une prise en charge : nuit (en dehors des horaires `h`, 08:00–00:00 par défaut) et délai de 24 h. */
+  function checkPickup(date, time, now, h) {
     var at = parisWallToUtc(date, time);
     if (!at) return { night: false, error: 'invalide', at: null };
-    var hour = Number(time.slice(0, 2));
-    var night = hour < 8;
+    var night = horsHoraires(time, h);
     var nowMs = (now || new Date()).getTime();
     var error = null;
     if (at.getTime() <= nowMs) error = 'passe';
@@ -163,11 +221,7 @@
     return { night: night, error: error, at: at };
   }
 
-  var PICKUP_MESSAGES = {
-    invalide: 'Choisissez une date et une heure valides.',
-    passe: 'Cette date est déjà passée : choisissez une heure à venir.',
-    nuit24h: 'Les prises en charge entre 00h00 et 07h59 se réservent au moins 24h à l’avance.'
-  };
+  var PICKUP_MESSAGES = pickupMessages(HORAIRES_DEFAUT);
 
   function isIdfPostcode(cp) {
     return typeof cp === 'string' && /^\d{5}$/.test(cp) && IDF.indexOf(cp.slice(0, 2)) !== -1;
@@ -188,6 +242,13 @@
     parisWallToUtc: parisWallToUtc,
     checkPickup: checkPickup,
     PICKUP_MESSAGES: PICKUP_MESSAGES,
+    pickupMessages: pickupMessages,
+    HORAIRES_DEFAUT: HORAIRES_DEFAUT,
+    horairesDe: horairesDe,
+    horsHoraires: horsHoraires,
+    messageNuit: messageNuit,
+    libelleNuit: libelleNuit,
+    textesHoraires: textesHoraires,
     isIdfPostcode: isIdfPostcode,
     todayParis: todayParis,
     nowParisHm: nowParisHm

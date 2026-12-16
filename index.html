@@ -54,7 +54,7 @@
       <a class="btn glass" href="#reserver">Calculer mon prix</a>
     </div>
         <div class="hero-facts in5">
-      <div><b>8h00 &ndash; 00h00</b>7j/7</div>
+      <div><b data-horaires="service">8h00 &ndash; 00h00</b>7j/7</div>
       <div><b>Paris &amp; IDF</b>Zone couverte</div>
       <div><b>Prix affich&eacute;</b>Avant de r&eacute;server</div>
     </div>
@@ -218,7 +218,7 @@
       </div>
     </div>
     <div class="extras rv">
-      <span class="extra"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>Nuit 00h&ndash;8h <b>+<span data-grille="nuit">10&nbsp;&euro;</span></b> &middot; r&eacute;servez 24h avant</span></span>
+      <span class="extra" data-nuit><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg><span>Nuit <span data-horaires="nuit-court">00h&ndash;8h</span> <b>+<span data-grille="nuit">10&nbsp;&euro;</span></b> &middot; r&eacute;servez 24h avant</span></span>
       <span class="extra"><svg viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M9 20v1m6-1v1"/></svg><span>Bagage <b>+<span data-grille="bagage">5&nbsp;&euro;</span></b></span></span>
       <span class="extra"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>R&eacute;servation &agrave; l'avance recommand&eacute;e</span></span>
     </div>
@@ -280,11 +280,11 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Combien &ccedil;a co&ucirc;te&nbsp;?<span class="pl"></span></button>
-        <div class="faq-a"><p>Transport de personnes&nbsp;: <span data-grille="forfait">30&nbsp;&euro;</span> jusqu'&agrave; 10&nbsp;km&nbsp;; au-del&agrave;, <span data-grille="forfait">30&nbsp;&euro;</span> + <span data-grille="km-course">2&nbsp;&euro;</span> par kilom&egrave;tre au-del&agrave; des 10&nbsp;km. Livraison de colis&nbsp;: <span data-grille="km-court-colis">2,70&nbsp;&euro;</span> par kilom&egrave;tre sous 10&nbsp;km, <span data-grille="km-colis">1,80&nbsp;&euro;</span> par kilom&egrave;tre &agrave; partir de 10&nbsp;km, sur toute la distance. Nuit (00h &ndash; 8h)&nbsp;: +<span data-grille="nuit">10&nbsp;&euro;</span>, sur r&eacute;servation 24h &agrave; l'avance. +<span data-grille="bagage">5&nbsp;&euro;</span> par bagage. Le prix s'affiche avant de r&eacute;server.</p></div>
+        <div class="faq-a"><p>Transport de personnes&nbsp;: <span data-grille="forfait">30&nbsp;&euro;</span> jusqu'&agrave; 10&nbsp;km&nbsp;; au-del&agrave;, <span data-grille="forfait">30&nbsp;&euro;</span> + <span data-grille="km-course">2&nbsp;&euro;</span> par kilom&egrave;tre au-del&agrave; des 10&nbsp;km. Livraison de colis&nbsp;: <span data-grille="km-court-colis">2,70&nbsp;&euro;</span> par kilom&egrave;tre sous 10&nbsp;km, <span data-grille="km-colis">1,80&nbsp;&euro;</span> par kilom&egrave;tre &agrave; partir de 10&nbsp;km, sur toute la distance. <span data-nuit>Nuit (<span data-horaires="nuit">00h &ndash; 8h</span>)&nbsp;: +<span data-grille="nuit">10&nbsp;&euro;</span>, sur r&eacute;servation 24h &agrave; l'avance. </span>+<span data-grille="bagage">5&nbsp;&euro;</span> par bagage. Le prix s'affiche avant de r&eacute;server.</p></div>
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Vous roulez la nuit&nbsp;?<span class="pl"></span></button>
-        <div class="faq-a"><p>Nous roulons de 8h00 &agrave; minuit, 7j/7. La nuit (00h &ndash; 8h), c'est possible sur r&eacute;servation 24h &agrave; l'avance, avec un suppl&eacute;ment de <span data-grille="nuit">10&nbsp;&euro;</span>.</p></div>
+        <div class="faq-a"><p>Nous roulons <span data-horaires="de-a">de 8h00 &agrave; minuit</span>, 7j/7.<span data-nuit> La nuit (<span data-horaires="nuit">00h &ndash; 8h</span>), c'est possible sur r&eacute;servation 24h &agrave; l'avance, avec un suppl&eacute;ment de <span data-grille="nuit">10&nbsp;&euro;</span>.</span></p></div>
       </div>
       <div class="faq-item">
         <button class="faq-q" aria-expanded="false">Quelle zone couvrez-vous&nbsp;?<span class="pl"></span></button>
@@ -338,7 +338,7 @@
         <a href="#chauffeurs">Devenir chauffeur</a>
       </div>
     </div>
-    <div class="f-bottom"><span>&copy; 2026 Fast Driver &middot; Paris &amp; &Icirc;le-de-France &middot; 8h00 &ndash; 00h00, 7j/7</span> <span>Toujours &agrave; l'heure.</span></div>
+    <div class="f-bottom"><span>&copy; 2026 Fast Driver &middot; Paris &amp; &Icirc;le-de-France &middot; <span data-horaires="service">8h00 &ndash; 00h00</span>, 7j/7</span> <span>Toujours &agrave; l'heure.</span></div>
   </div>
 </footer>
 

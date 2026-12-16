@@ -76,20 +76,25 @@
     onClear: function () { state.to = null; staleQuote(); }
   });
 
-  /* ---------- Date / heure : règle de nuit ---------- */
+  /* ---------- Date / heure : règle de nuit (en dehors des horaires de service du gérant) ---------- */
+  // Les horaires renvoyés avec le devis, sinon ceux lus avec la grille (assets/grille.js), sinon 08:00–00:00.
+  function horaires() {
+    return (state.route && P.horairesDe(state.route.horaires)) || P.horairesDe(window.FDHoraires) || P.HORAIRES_DEFAUT;
+  }
   function pickup() {
     if (!el.date.value || !el.time.value) return { night: false, error: null, incomplete: true };
-    return P.checkPickup(el.date.value, el.time.value);
+    return P.checkPickup(el.date.value, el.time.value, undefined, horaires());
   }
   function onWhen() {
     var pk = pickup();
-    var msg = pk.error ? P.PICKUP_MESSAGES[pk.error] : '';
+    var msg = pk.error ? P.pickupMessages(horaires())[pk.error] : '';
     FD.setError(calc, 'time', msg);
     renderPrice();
   }
   el.date.addEventListener('change', onWhen);
   el.time.addEventListener('change', onWhen);
   el.bag.addEventListener('change', renderPrice);
+  document.addEventListener('fd:horaires', function () { if (el.date.value && el.time.value) onWhen(); });
 
   /* ---------- Devis ---------- */
   function clearQuote() {
@@ -135,7 +140,8 @@
       if (my !== state.seq) return;
       el.wait.hidden = true;
       if (r.status === 200 && r.json.ok) {
-        state.route = { km: r.json.distanceKm, min: r.json.durationMin, geometry: r.json.geometry, trajet: r.json.trajet, supplements: r.json.supplements };
+        state.route = { km: r.json.distanceKm, min: r.json.durationMin, geometry: r.json.geometry, trajet: r.json.trajet, supplements: r.json.supplements, horaires: r.json.horaires };
+        if (el.date.value && el.time.value) { var pk = pickup(); FD.setError(calc, 'time', pk.error ? P.pickupMessages(horaires())[pk.error] : ''); }
         renderPrice({ reveal: true });
         showMap(state.route.geometry);
       } else {
@@ -175,7 +181,7 @@
     }
     var pk = pickup();
     // Le bagage et la nuit : ceux de la grille en production, renvoyés avec le devis.
-    var price = P.priceWithTrajet({ mode: state.mode, km: r.km, bagages: Number(el.bag.value || 0), night: pk.night, supplements: r.supplements }, r.trajet);
+    var price = P.priceWithTrajet({ mode: state.mode, km: r.km, bagages: Number(el.bag.value || 0), night: pk.night, horaires: horaires(), supplements: r.supplements }, r.trajet);
     el.lines.innerHTML = price.lines.map(function (l) {
       return '<div class="q-line"><span>' + FD.esc(l.label) + '</span><b>' + P.fmtEur(l.amount) + '</b></div>';
     }).join('');
@@ -251,7 +257,7 @@
     var extra = {
       from: state.from ? '' : (el.dep.value.trim() ? 'Choisissez l’adresse de départ dans la liste.' : 'Champ obligatoire.'),
       to: state.to ? '' : (el.arr.value.trim() ? 'Choisissez l’adresse d’arrivée dans la liste.' : 'Champ obligatoire.'),
-      time: pk.error && !pk.incomplete && pk.error !== 'invalide' ? P.PICKUP_MESSAGES[pk.error] : ''
+      time: pk.error && !pk.incomplete && pk.error !== 'invalide' ? P.pickupMessages(horaires())[pk.error] : ''
     };
     var errors = FD.check(calc, extra);
     if (FD.showErrors(calc, errors)) return;

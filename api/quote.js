@@ -21,7 +21,7 @@ module.exports = http.postHandler(async function (body) {
   // La distance et le prix du trajet de l'appli (même fonction serveur, mêmes adresses), le bagage et la nuit de sa grille
   // en production : jamais un autre calcul.
   // L'erreur du trajet (adresse hors zone…) passe avant celle de la grille ; les suppléments relus si la version diffère.
-  var rs = await Promise.allSettled([devis.itineraire(mode, from, to), grille.supplements()]);
+  var rs = await Promise.allSettled([devis.itineraire(mode, from, to), grille.supplements(), grille.horaires()]);
   var r, sup;
   try {
     if (rs[0].status === 'rejected') throw rs[0].reason;
@@ -41,6 +41,7 @@ module.exports = http.postHandler(async function (body) {
       geometry: r.geometry,
       trajet: r.trajet,
       supplements: sup,
+      horaires: rs[2].status === 'fulfilled' ? rs[2].value : P.HORAIRES_DEFAUT,   // la nuit de la page (hors horaires)
       price: price
     }
   };

@@ -698,3 +698,38 @@ test('réservation, grille en production injoignable : la distance reste connue,
     assert.match(mails()[0].subject, /prix à confirmer/);
   } finally { grille.supplements = lire; }
 });
+
+test('C6 nuit selon les horaires du gérant (mode mock : lib/fixtures/horaires.json) : 07:00–02:00 puis 24 h sur 24', async (t) => {
+  const grille = require(path.join(ROOT, 'lib/grille.js'));
+  const fixture = require(path.join(ROOT, 'lib/fixtures/horaires.json'));
+  const sauve = { ...fixture };
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-10-10T10:00:00Z') });   // 10/10/2026 12h00 à Paris
+  const body = (date, time) => ({ ...base(), date, time, elapsed: 10000 });
+  try {
+    Object.assign(fixture, { debut: '07:00', fin: '02:00' }); grille.oublier();
+    clearMails();
+    let r = await call(booking, body('2026-10-11', '01:00'));   // dans 13 h, avant la fin du service : de jour
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.price.total, 35);                       // forfait 30 + 5 bagage, sans nuit
+    assert.doesNotMatch(mails()[0].html, /\(nuit\)|de nuit/);
+    r = await call(booking, body('2026-10-11', '03:00'));       // dans 15 h, de nuit : refusée
+    assert.equal(r.status, 422);
+    assert.equal(r.json.errors.time, 'Les prises en charge entre 02h00 et 06h59 se réservent au moins 24h à l’avance.');
+    clearMails();
+    r = await call(booking, body('2026-10-12', '03:00'));       // dans 39 h : acceptée, avec la nuit
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.price.total, 45);
+    assert.match(mails()[0].html, /Prise en charge de nuit \(02h – 7h\)/);
+    r = await call(booking, body('2026-10-11', '12:00'));
+    assert.equal(r.json.price.total, 35);
+
+    Object.assign(fixture, { debut: '00:00', fin: '00:00' }); grille.oublier();
+    clearMails();
+    r = await call(booking, body('2026-10-11', '03:00'));       // 24 h sur 24 : ni nuit, ni délai
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.equal(r.json.price.total, 35);
+    assert.doesNotMatch(mails()[0].html, /\(nuit\)|de nuit/);
+    const q = await call(quote, { mode: 'course', from: { lon: 2.339822, lat: 48.861399, label: '160 Rue de Rivoli 75001 Paris' }, to: { lon: 2.297895, lat: 48.838126, label: '300 Rue de Vaugirard 75015 Paris' } });
+    assert.deepEqual(q.json.horaires, { debut: '00:00', fin: '00:00' });
+  } finally { Object.assign(fixture, sauve); grille.oublier(); }
+});

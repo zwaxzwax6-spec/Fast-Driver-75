@@ -151,3 +151,56 @@ test('les montants des textes de la page : ceux de la grille en production (exem
     assert.equal(P.montantsDe(g), null, JSON.stringify(g));
   }
 });
+
+/* ---------- Horaires de service du gérant : la nuit est en dehors (comme horsHoraires de l'appli) ---------- */
+const H8 = { debut: '08:00', fin: '00:00' }, H7_2 = { debut: '07:00', fin: '02:00' }, H24 = { debut: '00:00', fin: '00:00' };
+
+test('horaires 08:00–00:00 (ceux d’avant les réglages, et sans horaires lus) : les textes d’aujourd’hui, à l’identique', () => {
+  for (const h of [H8, undefined, null, { debut: '8:00', fin: '00:00' }, { debut: '08:00' }]) {
+    assert.equal(P.messageNuit(h), 'Les prises en charge entre 00h00 et 07h59 se réservent au moins 24h à l’avance.');
+    assert.equal(P.libelleNuit(h), 'Prise en charge de nuit (00h – 8h)');
+    assert.equal(P.pickupMessages(h).nuit24h, P.PICKUP_MESSAGES.nuit24h);
+  }
+  assert.equal(P.PICKUP_MESSAGES.nuit24h, 'Les prises en charge entre 00h00 et 07h59 se réservent au moins 24h à l’avance.');
+  assert.deepEqual(P.textesHoraires(H8), { h24: false, service: '8h00 – 00h00', 'de-a': 'de 8h00 à minuit', nuit: '00h – 8h', 'nuit-court': '00h–8h' });
+  const night = t => P.horsHoraires(t, H8);
+  assert.deepEqual(['00:00', '03:00', '07:59', '08:00', '12:00', '23:59'].map(night), [true, true, true, false, false, false]);
+  const p = P.computePrice({ mode: 'course', km: 15, night: true, supplements: SUP, horaires: H8 });
+  assert.deepEqual(p.lines.at(-1), { key: 'nuit', label: 'Prise en charge de nuit (00h – 8h)', amount: 10 });
+  assert.deepEqual(P.computePrice({ mode: 'course', km: 15, night: true, supplements: SUP }).lines.at(-1).label, 'Prise en charge de nuit (00h – 8h)');
+});
+
+test('horaires 07:00–02:00 (fin après minuit) : 01:00 et 01:30 de jour, 02:00 à 06:59 de nuit, 07:00 et 12:00 de jour', () => {
+  const now = new Date('2026-09-30T10:00:00Z');   // 30/09 12h00 à Paris
+  const pk = (d, t) => P.checkPickup(d, t, now, H7_2);
+  assert.deepEqual(['00:00', '01:00', '01:30', '01:59', '02:00', '03:00', '06:59', '07:00', '12:00', '23:59'].map(t => pk('2026-10-05', t).night),
+    [false, false, false, false, true, true, true, false, false, false]);
+  // 01:00 dans 13 h : de jour, aucune contrainte ; 03:00 dans 15 h : nuit, refusée ; dans 39 h : acceptée
+  assert.deepEqual([pk('2026-10-01', '01:00').night, pk('2026-10-01', '01:00').error], [false, null]);
+  assert.deepEqual([pk('2026-10-01', '03:00').night, pk('2026-10-01', '03:00').error], [true, 'nuit24h']);
+  assert.deepEqual([pk('2026-10-02', '03:00').night, pk('2026-10-02', '03:00').error], [true, null]);
+  assert.equal(P.pickupMessages(H7_2).nuit24h, 'Les prises en charge entre 02h00 et 06h59 se réservent au moins 24h à l’avance.');
+  assert.equal(P.libelleNuit(H7_2), 'Prise en charge de nuit (02h – 7h)');
+  assert.deepEqual(P.textesHoraires(H7_2), { h24: false, service: '7h00 – 2h00', 'de-a': 'de 7h00 à 2h00', nuit: '02h – 7h', 'nuit-court': '02h–7h' });
+  const prix = t => P.computePrice({ mode: 'course', km: 16.3, night: pk('2026-10-05', t).night, supplements: SUP, horaires: H7_2 });
+  assert.deepEqual([prix('01:00').total, prix('03:00').total, prix('12:00').total], [42.6, 52.6, 42.6]);
+  assert.deepEqual(prix('03:00').lines.at(-1), { key: 'nuit', label: 'Prise en charge de nuit (02h – 7h)', amount: 10 });
+  // minutes et autres formes
+  assert.equal(P.libelleNuit({ debut: '07:30', fin: '23:15' }), 'Prise en charge de nuit (23h15 – 7h30)');
+  assert.equal(P.messageNuit({ debut: '07:30', fin: '23:15' }), 'Les prises en charge entre 23h15 et 07h29 se réservent au moins 24h à l’avance.');
+  assert.equal(P.horsHoraires('23:15', { debut: '07:30', fin: '23:15' }), true);
+  assert.equal(P.horsHoraires('23:14', { debut: '07:30', fin: '23:15' }), false);
+});
+
+test('horaires 24 h sur 24 (00:00–00:00) : jamais de nuit, ni supplément, ni délai de 24 h', () => {
+  const now = new Date('2026-09-30T10:00:00Z');
+  for (let m = 0; m < 1440; m += 15) {
+    const t = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    assert.equal(P.horsHoraires(t, H24), false, t);
+    assert.equal(P.horsHoraires(t, { debut: '06:00', fin: '06:00' }), false, t);
+  }
+  const pk = P.checkPickup('2026-10-01', '03:00', now, H24);   // dans 15 h
+  assert.deepEqual([pk.night, pk.error], [false, null]);
+  assert.deepEqual(P.computePrice({ mode: 'course', km: 16.3, night: pk.night, supplements: SUP, horaires: H24 }).lines.map(l => l.key), ['base', 'km']);
+  assert.deepEqual(P.textesHoraires(H24), { h24: true, service: '24h/24', 'de-a': '24h/24', nuit: '', 'nuit-court': '' });
+});
